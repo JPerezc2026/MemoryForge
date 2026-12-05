@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MemoryForge">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<title>MemoryForge · Guardia Caótica</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --paper:#030914;--card:#071526;--card-2:#0a1a2d;--mist:#153454;
+  --accent:#35d4cf;--accent2:#3d91ff;--gold:#f1b84b;
+  --green:#65d9a5;--red:#ef7085;--text:#eef7ff;--muted:#91a9c3;--faint:#536d88;
+  --shadow:0 12px 36px rgba(0,0,0,.34);--r:12px;
+}
+html,body{
+  background:
+    radial-gradient(900px 520px at 55% -10%,rgba(24,72,132,.34),transparent 65%),
+    radial-gradient(700px 500px at 95% 40%,rgba(30,114,144,.10),transparent 70%),
+    var(--paper);
+  background-attachment:fixed;
+  color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;min-height:-webkit-fill-available;}
+body{padding-bottom:40px;}
+h1,h2,h3,.display{font-family:'Fraunces',serif;letter-spacing:-.02em;}
+a{color:inherit;text-decoration:none;}
+button,input,select{font-family:inherit;}
+
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:16px 20px;padding-top:calc(16px + env(safe-area-inset-top));background:rgba(3,9,20,0.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,0.06);}
+.back-btn{width:40px;height:40px;border-radius:12px;flex-shrink:0;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;}
+.topbar-title{font-family:'Fraunces',serif;font-weight:700;font-size:19px;flex:1;}
+.topbar-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+.cross-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 0;max-width:760px;margin:0 auto;-webkit-overflow-scrolling:touch;}
+.cross-nav a{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--mist);border-radius:11px;padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.cross-nav a.active{background:var(--accent);border-color:var(--accent);color:#031;}
+.sim-tabs{display:flex;gap:8px;max-width:820px;margin:14px auto 0;padding:0 18px;}
+.sim-tab{flex:1;text-align:center;padding:11px;border-radius:12px;font-size:13px;font-weight:800;background:var(--card);border:1.5px solid var(--mist);color:var(--muted);}
+.sim-tab.active{background:linear-gradient(135deg,#ef4444,var(--gold));border-color:transparent;color:#fff;}
+
+.wrap{max-width:820px;margin:0 auto;padding:20px 18px 0;display:flex;flex-direction:column;gap:20px;}
+.panel{background:var(--card);border:1px solid rgba(255,255,255,0.06);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.panel-title{font-family:'Fraunces',serif;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;}
+
+.btn-primary{background:linear-gradient(135deg,#ef4444,var(--gold));color:#fff;border:none;border-radius:12px;padding:11px 20px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:44px;}
+.btn-primary:disabled{opacity:.45;cursor:default;}
+.btn-secondary{background:rgba(255,255,255,0.06);color:var(--text);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:11px 18px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:44px;}
+.btn-small{background:rgba(255,255,255,0.06);color:var(--muted);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;}
+.btn-danger-ghost{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+
+.esc-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.06);margin-bottom:9px;}
+.esc-info{flex:1;min-width:0;}
+.esc-name{font-weight:700;font-size:14px;}
+.esc-meta{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.nivel-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.case-details{margin-top:4px;}
+.case-details>summary{cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:700;padding:6px 2px;}
+.case-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,0.05);}
+.case-row-info{flex:1;min-width:0;font-size:12.5px;line-height:1.4;}
+.case-row-info span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.case-row-meta{font-size:11px;color:var(--faint);white-space:nowrap;}
+.icon-del{background:none;border:none;color:var(--faint);font-size:15px;cursor:pointer;padding:6px;}
+
+.empty-state{text-align:center;padding:30px 14px;color:var(--muted);font-size:13.5px;line-height:1.7;}
+.empty-state .ico{font-size:38px;margin-bottom:10px;}
+
+.cfg-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+.cfg-label{font-size:12px;color:var(--muted);font-weight:700;min-width:150px;}
+.cfg-pill{padding:8px 13px;border-radius:11px;border:1.5px solid var(--mist);background:var(--paper);color:var(--muted);font-size:12.5px;font-weight:700;cursor:pointer;}
+.cfg-pill.sel{background:var(--accent);border-color:var(--accent);color:#031;}
+.pool-info{margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.6;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);}
+.pool-info b{color:var(--text);}
+.how{font-size:12.5px;color:var(--muted);line-height:1.7;}
+.how b{color:var(--text);}
+
+/* Temario */
+.search-input{width:100%;background:var(--paper);border:1.5px solid var(--mist);border-radius:11px;padding:10px 12px;color:var(--text);font-size:13px;}
+.search-input:focus,.field textarea:focus{outline:none;border-color:var(--accent);}
+.tm-summary{font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.6;}
+.tm-summary b{color:var(--text);}
+.cov-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px;}
+.cov-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.esp-group{border:1px solid rgba(255,255,255,.06);border-radius:11px;margin-bottom:8px;background:rgba(255,255,255,.02);}
+.esp-group>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;}
+.esp-group>summary::-webkit-details-marker{display:none;}
+.esp-name{flex:1;min-width:0;font-weight:700;font-size:13.5px;}
+.esp-name small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:2px;}
+.esp-cov{width:70px;flex-shrink:0;}
+.esp-tools{display:flex;gap:6px;padding:0 13px 8px;}
+.tema-row{display:flex;align-items:center;gap:10px;padding:9px 13px;border-top:1px solid rgba(255,255,255,.04);cursor:pointer;}
+.tema-check{width:20px;height:20px;border-radius:6px;border:2px solid var(--muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;}
+.tema-row.sel .tema-check{background:var(--accent);border-color:var(--accent);color:#031;}
+.tema-name{flex:1;min-width:0;font-size:13px;}
+.tema-name small{display:block;font-size:11px;color:var(--muted);margin-top:2px;}
+.badge{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;}
+.b-none{background:rgba(239,112,133,.12);color:var(--red);}
+.b-some{background:rgba(53,212,207,.12);color:var(--accent);}
+.b-warn{background:rgba(241,184,75,.14);color:var(--gold);}
+
+/* Modales */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:80;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal-box{width:100%;max-width:600px;max-height:90vh;overflow-y:auto;background:var(--card);border-radius:18px;padding:22px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.06);}
+.modal-box h2{font-size:17px;margin-bottom:14px;}
+.modal-sec{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 10px;}
+.modal-hr{border:none;border-top:1px solid rgba(255,255,255,.07);margin:18px 0;}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+.field textarea{width:100%;background:var(--paper);border:1.5px solid var(--mist);border-radius:11px;padding:12px;color:var(--text);font-size:12px;font-family:'JetBrains Mono',monospace;min-height:180px;resize:vertical;}
+.field select,.sel-input{width:100%;background:var(--paper);border:1.5px solid var(--mist);border-radius:11px;padding:10px 12px;color:var(--text);font-size:13px;}
+.parse-preview{margin-top:10px;padding:10px 13px;border-radius:10px;font-size:12.5px;display:none;line-height:1.55;}
+.modal-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.modal-tools button{min-height:36px;padding:7px 12px;font-size:12px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:8px;}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(53,212,207,.12);border:1px solid rgba(53,212,207,.3);color:var(--text);border-radius:9px;padding:5px 9px;font-size:12px;}
+.chip small{color:var(--muted);}
+.chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;}
+.pick-results{margin-top:6px;max-height:220px;overflow-y:auto;border-radius:10px;}
+.pick-item{display:flex;align-items:center;gap:8px;padding:9px 11px;font-size:12.5px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);}
+.pick-item:hover{background:rgba(255,255,255,.04);}
+.pick-item small{color:var(--muted);margin-left:auto;white-space:nowrap;}
+.pick-item.on{color:var(--accent);}
+
+/* Pantallas de juego */
+.screen{display:none;position:fixed;inset:0;background:var(--paper);z-index:60;overflow-y:auto;}
+.screen.show{display:block;}
+.g-topbar{position:sticky;top:0;z-index:5;background:rgba(3,9,20,0.94);backdrop-filter:blur(10px);padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:10px;}
+.g-exit{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:14px;cursor:pointer;flex-shrink:0;}
+.g-phase{font-weight:800;font-size:13px;white-space:nowrap;}
+.g-prog-track{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;min-width:50px;}
+.g-prog-fill{height:100%;background:linear-gradient(90deg,#ef4444,var(--gold));border-radius:4px;transition:width .3s;}
+.g-count{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;}
+.g-timer{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:58px;text-align:center;}
+.g-timer.calm{background:rgba(53,212,207,.12);color:var(--accent);border-color:rgba(53,212,207,.3);}
+.g-timer.warn{animation:pulse .6s infinite;background:rgba(239,68,68,0.35);color:#fecaca;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+.g-body{max-width:860px;margin:0 auto;padding:16px 16px 90px;}
+.g-instructions{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.55;text-align:center;}
+
+.patients-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+@media(max-width:640px){.patients-grid{grid-template-columns:1fr;}}
+.patient-card{background:var(--card);border:2px solid var(--mist);border-radius:14px;padding:15px 16px;cursor:pointer;transition:border-color .18s,background .18s;position:relative;}
+.patient-card.tapped{border-color:var(--accent);background:rgba(53,212,207,0.07);}
+.patient-card.disabled{cursor:default;}
+.patient-card.reveal-correct{border-color:var(--green);}
+.patient-card.reveal-wrong{border-color:var(--red);}
+.patient-rank-badge{position:absolute;top:-10px;right:-10px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#031;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.3);}
+.patient-rank-badge.correct-badge{background:var(--green);}
+.patient-rank-badge.wrong-badge{background:var(--red);color:#fff;}
+.patient-label{font-weight:700;font-size:14px;color:var(--gold);margin-bottom:3px;}
+.patient-demo{font-size:12px;color:var(--muted);margin-bottom:8px;}
+.patient-tema{font-size:11px;color:var(--faint);margin-top:-4px;margin-bottom:8px;}
+.patient-field{font-size:12.8px;line-height:1.55;margin-bottom:6px;}
+.patient-field b{display:block;color:var(--faint);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;}
+.patient-correct-note{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:rgba(255,255,255,0.78);line-height:1.55;}
+.cn-rank{font-weight:800;color:var(--gold);}
+.dmg-line{margin-top:6px;color:#f87171;font-weight:700;}
+
+.lifebar{height:7px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;}
+.lifebar.big{height:11px;}
+.lifebar i{display:block;height:100%;border-radius:5px;transition:width .6s ease,background .6s;}
+
+.g-actions{display:flex;justify-content:center;gap:10px;margin-top:8px;flex-wrap:wrap;}
+.btn-confirm,.btn-next-round{color:#fff;border:none;border-radius:14px;padding:14px 26px;font-size:14.5px;font-weight:800;cursor:pointer;display:none;min-height:48px;}
+.btn-confirm{background:linear-gradient(135deg,#ef4444,var(--gold));}
+.btn-next-round{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#031;}
+.btn-confirm.show,.btn-next-round.show{display:inline-flex;align-items:center;gap:8px;}
+
+.round-score-banner{text-align:center;padding:13px 16px;border-radius:12px;margin-bottom:16px;font-weight:700;font-size:14px;line-height:1.5;}
+.round-score-banner.good{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:#4ade80;}
+.round-score-banner.mid{background:rgba(240,165,0,0.12);border:1px solid rgba(240,165,0,0.3);color:var(--gold);}
+.round-score-banner.bad{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;}
+
+/* Manejo */
+.ward{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;}
+.ward-chip{flex:0 0 auto;width:150px;background:var(--card);border:1.5px solid var(--mist);border-radius:11px;padding:8px 10px;font-size:11.5px;}
+.ward-chip.current{border-color:var(--accent);}
+.ward-chip.dead{border-color:rgba(239,112,133,.5);opacity:.7;}
+.ward-chip.finished{opacity:.55;}
+.wc-top{display:flex;justify-content:space-between;gap:6px;margin-bottom:6px;font-weight:700;}
+.wc-top span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pt-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.pt-life{width:150px;flex-shrink:0;text-align:right;}
+.pt-life-num{font-family:'Fraunces',serif;font-weight:700;font-size:22px;margin-bottom:4px;}
+.pt-case summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 0;}
+.res-box{margin-top:12px;background:rgba(61,145,255,.07);border:1px solid rgba(61,145,255,.25);border-radius:12px;padding:12px 14px;}
+.res-title{font-size:12px;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.res-item{font-size:12.8px;line-height:1.5;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.res-item:last-child{border-bottom:none;}
+.res-item.no-pedido{opacity:.65;}
+.step-panel{margin-top:16px;}
+.step-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;}
+.step-tipo{font-weight:800;font-size:13px;color:var(--accent);}
+.step-n{font-size:11.5px;color:var(--muted);font-weight:700;}
+.step-q{font-family:'Fraunces',serif;font-size:17px;font-weight:600;line-height:1.35;margin-bottom:4px;}
+.step-hint{font-size:11.5px;color:var(--faint);margin-bottom:12px;}
+.opt{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border-radius:12px;border:1.5px solid var(--mist);background:var(--paper);margin-bottom:8px;cursor:pointer;font-size:13.5px;line-height:1.45;transition:border-color .15s,background .15s;}
+.opt .box{width:20px;height:20px;flex-shrink:0;border-radius:6px;border:2px solid var(--muted);margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;}
+.opt.radio .box{border-radius:50%;}
+.opt.sel{border-color:var(--accent);background:rgba(53,212,207,.08);}
+.opt.sel .box{background:var(--accent);border-color:var(--accent);color:#031;}
+.opt.locked{cursor:default;}
+.opt.ok{border-color:var(--green);background:rgba(101,217,165,.08);}
+.opt.bad{border-color:var(--red);background:rgba(239,112,133,.08);}
+.opt.missed{border-style:dashed;border-color:var(--green);}
+.opt.dim{opacity:.6;}
+.opt-body{flex:1;min-width:0;}
+.opt-exp{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+.opt-res{font-size:12px;color:#a5c8ff;margin-top:4px;}
+.tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+.t-correcta{background:rgba(101,217,165,.15);color:var(--green);}
+.t-aceptable{background:rgba(241,184,75,.15);color:var(--gold);}
+.t-incorrecta{background:rgba(239,112,133,.15);color:var(--red);}
+.t-peligrosa{background:rgba(239,68,68,.3);color:#fecaca;}
+.t-omit{background:rgba(255,255,255,.08);color:var(--muted);}
+.t-new{background:rgba(239,68,68,.25);color:#fecaca;}
+.step-fb{margin-top:12px;padding:11px 14px;border-radius:11px;font-weight:700;font-size:13.5px;}
+.step-fb.good{background:rgba(34,197,94,0.12);color:#4ade80;}
+.step-fb.mid{background:rgba(240,165,0,0.12);color:var(--gold);}
+.step-fb.bad{background:rgba(239,68,68,0.14);color:#f87171;}
+.step-fb ul{margin:6px 0 0 18px;font-weight:500;font-size:12.5px;}
+.pt-done{text-align:center;padding:10px 4px;}
+.pt-done .big{font-size:40px;margin-bottom:6px;}
+.fatal-box{text-align:center;}
+.fatal-ico{font-size:56px;margin-bottom:6px;}
+.fatal-box p{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:8px;}
+.fatal-cause{color:#f87171 !important;font-weight:600;}
+
+/* Llegada de paciente */
+#arrivalOverlay{z-index:90;}
+.arrival-box{border:2px solid rgba(239,68,68,.55);box-shadow:0 0 0 4px rgba(239,68,68,.12),var(--shadow);}
+.arr-alert{display:flex;align-items:center;gap:10px;font-weight:900;font-size:15px;color:#fecaca;background:rgba(239,68,68,.18);border-radius:11px;padding:10px 13px;margin-bottom:14px;letter-spacing:.02em;}
+.arr-alert .siren{animation:pulse .7s infinite;font-size:20px;}
+.arr-sub{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px;}
+.arr-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1.5px solid rgba(255,255,255,.06);margin-bottom:7px;font-size:12.5px;position:relative;}
+.arr-row.tap{cursor:pointer;}
+.arr-row.tapped{border-color:var(--accent);background:rgba(53,212,207,.07);}
+.arr-row .ar-info{flex:1;min-width:0;}
+.arr-row .ar-info b{display:block;}
+.arr-row .ar-info span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.arr-row .ar-life{width:60px;flex-shrink:0;text-align:right;font-weight:700;}
+.ar-rank{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#031;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ar-rank.empty{background:rgba(255,255,255,.06);color:var(--faint);}
+.arr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.arr-btns button{min-height:52px;font-size:14px;}
+
+/* Resultados */
+.results-wrap{max-width:640px;margin:0 auto;padding:36px 18px 60px;padding-top:calc(36px + env(safe-area-inset-top));}
+.results-hero{text-align:center;margin-bottom:22px;}
+.results-score{font-family:'Fraunces',serif;font-weight:700;font-size:52px;line-height:1;margin-bottom:8px;}
+.results-title{font-size:14px;color:var(--muted);line-height:1.6;}
+.weak-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.weak-row:last-child{border-bottom:none;}
+.weak-name{flex:1;font-size:13.5px;font-weight:600;}
+.pr-item{border-bottom:1px solid rgba(255,255,255,.06);}
+.pr-item:last-child{border-bottom:none;}
+.pr-item summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;}
+.pr-item summary::-webkit-details-marker{display:none;}
+.pr-name{flex:1;min-width:0;font-size:13.5px;font-weight:700;}
+.pr-name span{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px;}
+.pr-log{font-size:12.5px;color:var(--muted);padding:0 0 12px 30px;line-height:1.6;}
+.pr-log li{margin-bottom:3px;}
+.results-actions{display:flex;gap:10px;margin-top:20px;}
+.results-actions button{flex:1;}
+
+.reveal-box{margin-top:12px;background:rgba(241,184,75,.07);border:1px solid rgba(241,184,75,.28);border-radius:12px;padding:12px 14px;font-size:12.8px;line-height:1.55;}
+.reveal-box .rv-t{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.reveal-box p{margin-top:6px;}
+.find-list{margin:4px 0 0 18px;}
+.find-list li{margin-bottom:2px;}
+.fb-sec{margin-top:7px;}
+.fb-sec b{color:var(--text);}
+.err-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(239,112,133,.08);border:1px solid rgba(239,112,133,.25);font-size:13px;line-height:1.6;text-align:left;}
+.err-sum b{color:var(--text);}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--card);color:var(--text);padding:12px 20px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:200;opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.error{background:#7f1d1d;color:#fca5a5;}
+.toast.success{background:#14532d;color:#86efac;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back-btn" href="flashcards.html" aria-label="Volver">←</a>
+  <div style="flex:1">
+    <div class="topbar-title">🚨 Guardia Caótica</div>
+    <div class="topbar-sub">Prioriza, estudia, trata y decide — cada error cuesta vida</div>
+  </div>
+  <button id="btnSyncPassphrase" style="background:var(--card);border:1.5px solid var(--mist);border-radius:10px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted);white-space:nowrap;">🔄 Sync</button>
+</div>
+
+<div class="cross-nav">
+  <a href="flashcards.html">📚 Estudiar</a>
+  <a href="stats.html">📊 Stats</a>
+  <a href="pomodoro.html">⏱️ Focus</a>
+  <a href="banco-enarm.html">🎯 Banco</a>
+  <a href="sesion.html">🎯 Sesión</a>
+  <a href="perlas.html">💎 Perlas</a>
+  <a href="guardia.html" class="active">🚨 Guardia</a>
+  <a href="pase-visita.html">🩺 Visita</a>
+</div>
+
+<div class="sim-tabs">
+  <a class="sim-tab active" href="guardia.html">🚨 Triage</a>
+  <a class="sim-tab" href="pase-visita.html">🩺 Pase de Visita</a>
+</div>
+
+<div class="wrap">
+  <!-- Guardia -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">🚨 Nueva guardia</div>
+      <button class="btn-secondary" id="btnImport">📥 Importar casos</button>
+    </div>
+    <div id="cfgBox">
+      <div class="cfg-group"><span class="cfg-label">🎓 Modo</span>
+        <button class="cfg-pill" data-cfg="modo" data-val="real">Guardia real</button>
+        <button class="cfg-pill" data-cfg="modo" data-val="aprendizaje">Aprendizaje</button>
+      </div>
+      <div class="cfg-group"><span class="cfg-label">📚 Casos de</span>
+        <button class="cfg-pill" data-cfg="origen" data-val="todo">Todo el temario</button>
+        <button class="cfg-pill" data-cfg="origen" data-val="temas">Temas elegidos</button>
+        <button class="cfg-pill" data-cfg="origen" data-val="fallados">Repaso de fallados</button>
+      </div>
+      <div class="cfg-group"><span class="cfg-label">🛏️ Pacientes iniciales</span>
+        <button class="cfg-pill" data-cfg="nPac" data-val="rand">3–4 al azar</button>
+        <button class="cfg-pill" data-cfg="nPac" data-val="3">3</button>
+        <button class="cfg-pill" data-cfg="nPac" data-val="4">4</button>
+      </div>
+      <div class="cfg-group"><span class="cfg-label">🚑 Llegan a media guardia</span>
+        <button class="cfg-pill" data-cfg="llegadas" data-val="0">Ninguno</button>
+        <button class="cfg-pill" data-cfg="llegadas" data-val="1">1</button>
+        <button class="cfg-pill" data-cfg="llegadas" data-val="2">2</button>
+      </div>
+      <div class="cfg-group"><span class="cfg-label">⏱️ Tiempo de triage</span>
+        <button class="cfg-pill" data-cfg="triageSec" data-val="120">2 min</button>
+        <button class="cfg-pill" data-cfg="triageSec" data-val="180">3 min</button>
+        <button class="cfg-pill" data-cfg="triageSec" data-val="300">5 min</button>
+      </div>
+      <div class="cfg-group"><span class="cfg-label">🩺 Manejo por paciente</span>
+        <button class="cfg-pill" data-cfg="manejoSec" data-val="0">Sin límite</button>
+        <button class="cfg-pill" data-cfg="manejoSec" data-val="300">5 min</button>
+        <button class="cfg-pill" data-cfg="manejoSec" data-val="600">10 min</button>
+      </div>
+    </div>
+    <div class="pool-info" id="poolInfo"></div>
+    <div style="margin-top:14px;"><button class="btn-primary" id="btnStart" style="width:100%;">🚨 Empezar guardia</button></div>
+  </div>
+
+  <!-- Temario -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">🗺️ Temario y cobertura</div>
+    </div>
+    <div class="tm-summary" id="tmSummary"></div>
+    <div id="tmControls">
+      <input class="search-input" id="temaSearch" placeholder="🔎 Buscar tema o especialidad">
+      <div class="cfg-group" style="margin-top:10px;">
+        <button class="cfg-pill" data-tf="todos">Todos</button>
+        <button class="cfg-pill" data-tf="sin">Sin casos</button>
+        <button class="cfg-pill" data-tf="fallas">Con fallas</button>
+        <button class="cfg-pill" data-tf="elegidos">Elegidos</button>
+      </div>
+    </div>
+    <div id="temarioList" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Casos -->
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title">🗂️ Casos clínicos</div></div>
+    <div id="casosList"></div>
+  </div>
+
+  <div class="panel how">
+    <div class="panel-title" style="margin-bottom:8px;">📖 Cómo funciona</div>
+    <b>Modos.</b> <i>Guardia real</i>: ves solo "Paciente A, B, C…" con edad, sexo, motivo, signos y exploración; el diagnóstico se revela cuando lo respondes en el manejo. <i>Aprendizaje</i>: el diagnóstico está a la vista desde el inicio.<br>
+    <b>1. Triage.</b> Tócalos en el orden en que los atenderías. Un mal orden resta puntos, y el paciente grave que dejaste esperando pierde vida mientras atiendes a otros menos graves (rojo −15% por cada lugar de retraso, naranja −8%, amarillo −4%, verde −1%; con tope).<br>
+    <b>2. Manejo.</b> Estudios (con resultados), diagnóstico, tratamiento, indicaciones y destino. La <b>vida</b> solo baja por riesgo real: acciones peligrosas y omisiones críticas. Las omisiones diferibles, los estudios innecesarios y las opciones subóptimas solo restan <b>puntos</b>.<br>
+    <b>3. Llegan pacientes nuevos.</b> A media guardia aparece uno más: lo atiendes ya (pausando al actual) o revaloras el triage.<br>
+    <b>4. Dominio.</b> Un concepto queda dominado cuando lo resuelves bien en 3 días distintos (triage correcto, sin errores críticos y buena evolución). Los conceptos que fallas salen más seguido y, si tienes variantes, rotan.
+  </div>
+
+  <div class="panel" id="historialPanel" style="display:none;">
+    <div class="panel-head"><div class="panel-title">🕓 Guardias anteriores</div></div>
+    <div id="historialList"></div>
+  </div>
+</div>
+
+<!-- Importar -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal-box">
+    <h2>📥 Importar casos clínicos</h2>
+    <div class="modal-sec">1 · Genera casos con tu IA</div>
+    <div class="field">
+      <label>Temas para el prompt</label>
+      <div class="chips" id="promptChips"></div>
+      <input class="search-input" id="promptSearch" placeholder="🔎 Agrega temas de tu temario…" style="margin-top:8px;">
+      <div class="pick-results" id="promptResults"></div>
+    </div>
+    <div class="modal-tools">
+      <button class="btn-small" id="btnAddSinCasos">＋ Temas sin casos</button>
+      <button class="btn-small" id="btnAddElegidos">＋ Mis temas elegidos</button>
+      <button class="btn-small" id="btnClearPromptTemas">Quitar todos</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--muted);font-weight:700;">Casos a generar</span>
+      <select class="sel-input" id="promptN" style="width:auto;">
+        <option value="3">3</option><option value="4" selected>4</option><option value="5">5</option>
+      </select>
+      <button class="btn-secondary" id="btnCopyPrompt" style="margin-left:auto;">📋 Copiar prompt</button>
+    </div>
+    <hr class="modal-hr">
+    <div class="modal-sec">2 · Pega lo que te devolvió</div>
+    <div class="field">
+      <textarea id="jsonInput" placeholder='{"casos":[ ... ]}'></textarea>
+      <div class="parse-preview" id="parsePreview"></div>
+    </div>
+    <div class="field" style="margin-top:12px;">
+      <label>Casos sin tema reconocido → asignar a</label>
+      <select id="defaultTema"></select>
+    </div>
+    <div class="modal-tools">
+      <button class="btn-small" id="btnSample">🧪 Cargar 4 casos de ejemplo</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="btnImportCancel">Cancelar</button>
+      <button class="btn-primary" id="btnImportConfirm">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Asignar tema -->
+<div class="modal-overlay" id="temaModal">
+  <div class="modal-box">
+    <h2 id="temaModalTitle">Asignar tema</h2>
+    <input class="search-input" id="temaModalSearch" placeholder="🔎 Buscar tema">
+    <div class="pick-results" id="temaModalList" style="max-height:50vh;"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="btnTemaNone">Sin tema</button>
+      <button class="btn-secondary" id="btnTemaCancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Triage -->
+<div id="triageScreen" class="screen">
+  <div class="g-topbar">
+    <button class="g-exit" data-exit aria-label="Abandonar">✕</button>
+    <div class="g-phase">🚑 Triage</div>
+    <div class="g-prog-track"><div class="g-prog-fill" style="width:0%"></div></div>
+    <div class="g-count" id="tCount"></div>
+    <div class="g-timer" id="tTimer">0:00</div>
+  </div>
+  <div class="g-body">
+    <div class="g-instructions" id="tInstr">🚑 Llegan varios pacientes al mismo tiempo. Léelos con calma y tócalos en el orden en que los atenderías — primero el más urgente. Toca de nuevo una tarjeta para quitarla del orden.</div>
+    <div class="round-score-banner" id="tBanner" style="display:none;"></div>
+    <div class="patients-grid" id="tGrid"></div>
+    <div class="g-actions">
+      <button class="btn-secondary" id="btnTReset" style="display:none;">↺ Reiniciar orden</button>
+      <button class="btn-confirm" id="btnTConfirm">✅ Confirmar orden</button>
+      <button class="btn-next-round" id="btnToManejo">🩺 Iniciar manejo →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manejo -->
+<div id="manejoScreen" class="screen">
+  <div class="g-topbar">
+    <button class="g-exit" data-exit aria-label="Abandonar">✕</button>
+    <div class="g-phase">🩺 Manejo</div>
+    <div class="g-prog-track"><div class="g-prog-fill" id="mProg" style="width:0%"></div></div>
+    <div class="g-count" id="mCount"></div>
+    <div class="g-timer calm" id="mTimer" style="display:none;"></div>
+  </div>
+  <div class="g-body">
+    <div class="ward" id="ward"></div>
+    <div id="ptPanel"></div>
+    <div class="panel step-panel" id="stepBox"></div>
+  </div>
+</div>
+
+<!-- Llegada -->
+<div class="modal-overlay" id="arrivalOverlay">
+  <div class="modal-box arrival-box" id="arrivalBox"></div>
+</div>
+
+<!-- Desenlace fatal -->
+<div class="modal-overlay" id="fatalOverlay" style="z-index:95;">
+  <div class="modal-box fatal-box">
+    <div class="fatal-ico" id="fIco"></div>
+    <h2 id="fTitle"></h2>
+    <p id="fDesc"></p>
+    <p class="fatal-cause" id="fCause"></p>
+    <div class="modal-actions" style="justify-content:center;"><button class="btn-primary" id="btnFatalOk">Continuar</button></div>
+  </div>
+</div>
+
+<!-- Resultados -->
+<div id="resultsScreen" class="screen" style="z-index:70;">
+  <div class="results-wrap">
+    <div class="results-hero">
+      <div class="results-score" id="resScore">0%</div>
+      <div class="results-title" id="resTitle"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">🛏️ Tus pacientes</div></div>
+      <div id="resList"></div>
+    </div>
+    <div class="results-actions">
+      <button class="btn-secondary" id="btnResHome">← Inicio</button>
+      <button class="btn-primary" id="btnResRetry">🔄 Otra guardia</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  UTILIDADES
+// ══════════════════════════════════════
+const $=id=>document.getElementById(id);
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function fmt(s){ s=Math.max(0,s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim(); }
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hoy(){ return new Date().toLocaleDateString('en-CA'); } // YYYY-MM-DD local
+function showToast(msg,type=''){
+  const t=$('toast'); t.textContent=msg; t.className='toast show'+(type?' '+type:'');
+  clearTimeout(window._toastT); window._toastT=setTimeout(()=>t.classList.remove('show'),3000);
+}
+function lifeColor(v){ return v>=70?'var(--green)':v>=40?'var(--gold)':'var(--red)'; }
+function V(p){ return Math.round(p.vida); }
+
+function sanitizeJSONText(text){
+  let result='',inString=false,escaped=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inString){
+      if(escaped){ result+=ch; escaped=false; continue; }
+      if(ch==='\\'){
+        const nx=text[i+1];
+        if(nx!==undefined && !'"\\/bfnrtu'.includes(nx)) continue;
+        result+=ch; escaped=true; continue;
+      }
+      if(ch==='"'){ inString=false; result+=ch; continue; }
+      const code=ch.charCodeAt(0);
+      if(code===10||code===13||code===9){ result+='\\n'; continue; }
+      if(code<0x20) continue;
+      result+=ch;
+    } else {
+      if(ch==='\\') continue;
+      if(ch==='"') inString=true;
+      result+=ch;
+    }
+  }
+  return result;
+}
+function decodeEntities(s){
+  return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+}
+function cleanText(s){ return typeof s!=='string'?s:decodeEntities(s).replace(/\s+/g,' ').replace(/ +([.,;:])/g,'$1').trim(); }
+function deepCleanStrings(obj){
+  if(typeof obj==='string') return cleanText(obj);
+  if(Array.isArray(obj)) return obj.map(deepCleanStrings);
+  if(obj && typeof obj==='object'){ const out={}; for(const k in obj) out[k]=deepCleanStrings(obj[k]); return out; }
+  return obj;
+}
+
+// ══════════════════════════════════════
+//  REGLAS DEL JUEGO — todo ajustable aquí
+// ══════════════════════════════════════
+const NIVEL={
+  1:{n:'Rojo · Reanimación',c:'#ef4444'},
+  2:{n:'Naranja · Emergencia',c:'#f97316'},
+  3:{n:'Amarillo · Urgencia',c:'#eab308'},
+  4:{n:'Verde · Urgencia menor',c:'#22c55e'},
+  5:{n:'Azul · No urgente',c:'#3b82f6'}
+};
+const PENAL={
+  // Vida que pierde un paciente por cada "lugar" que espera detrás de alguien menos grave.
+  // Se aplica poco a poco, paso a paso, mientras atiendes al menos grave (un lugar ≈ pasosPorLugar decisiones).
+  esperaPorLugar:{1:15,2:8,3:4,4:1,5:0},
+  pasosPorLugar:5,
+  topeEspera:60,                 // la espera sola nunca deja a un paciente por debajo de 40%
+  vida:{
+    omisionCritica:[25,40],      // rango permitido
+    omisionCriticaDefault:30,
+    peligrosa:[10,25],
+    peligrosaDefault:20,
+    incorrectaMax:15,            // tratamiento/indicaciones/destino incorrectos no peligrosos
+    tiempo:10
+  },
+  puntos:{
+    correcta:10, aceptable:-2, estudioInnecesario:-5, incorrecta:-10,
+    omisionCritica:-20, omisionDiferible:-10, peligrosa:-20,
+    triageOk:20, inversion:-10, buenaEvol:30, muerte:-50, secuela:-25, tiempo:-10
+  },
+  dominioDias:3
+};
+const TIPO_LABEL={estudios:'🧪 Estudios',diagnostico:'🧠 Diagnóstico',tratamiento:'💊 Tratamiento',indicaciones:'📝 Indicaciones',destino:'🚪 Destino'};
+const STEP_CAT={estudios:'estudios',diagnostico:'diagnostico',tratamiento:'tratamiento',indicaciones:'indicaciones',destino:'disposicion'};
+const CAT_LABEL={triage:'triage',diagnostico:'diagnóstico',estudios:'estudios',tratamiento:'tratamiento',indicaciones:'indicaciones',disposicion:'destino',omision_critica:'omisión crítica',omision_diferible:'omisión diferible',accion_peligrosa:'acción peligrosa'};
+const VALORES=['correcta','aceptable','incorrecta','peligrosa'];
+const TAG={correcta:'✓ Correcta',aceptable:'≈ Aceptable',incorrecta:'✗ Incorrecta',peligrosa:'☠ Peligrosa'};
+function ukey(c){ return (6-c.nivel_triage)*1000+(c.urgencia||0); }
+
+// ── Campos derivados (con valores por defecto para casos antiguos) ──
+function dxLabel(c){
+  if(c.diagnosis_label) return c.diagnosis_label;
+  const d=(c.pasos||[]).find(p=>p.tipo==='diagnostico');
+  const o=d&&d.opciones.find(o=>o.valor==='correcta');
+  return o?o.texto:c.etiqueta;
+}
+function conceptId(c){ return c.concept_id||('caso_'+c.id); }
+function hasDxStep(c){ return (c.pasos||[]).some(p=>p.tipo==='diagnostico'); }
+function findings(c){ return Array.isArray(c.discriminating_findings)?c.discriminating_findings:[]; }
+function omisionSev(o){
+  if(['critica','diferible','ninguna'].includes(o.omission_severity)) return o.omission_severity;
+  if(o.life_penalty_if_omitted!=null) return o.life_penalty_if_omitted>0?'critica':'diferible';
+  if(o.dano!=null) return o.dano>=25?'critica':o.dano>0?'diferible':'ninguna';
+  return 'diferible';
+}
+function num(v){ return (v!=null&&v!==''&&!isNaN(Number(v)))?Number(v):null; }
+
+function normalizeOpcion(o){
+  const valor=o.valor||o.kind;
+  return {
+    texto:o.texto||o.text||'',
+    valor:VALORES.includes(valor)?valor:(o.correcta?'correcta':'incorrecta'),
+    resultado:o.resultado||o.result||'',
+    explicacion:o.explicacion||o.explanation||'',
+    dano:num(o.dano),
+    fatal:!!o.fatal,
+    omission_severity:o.omission_severity||null,
+    life_penalty_if_omitted:num(o.life_penalty_if_omitted),
+    points_penalty_if_omitted:num(o.points_penalty_if_omitted),
+    life_penalty:num(o.life_penalty)
+  };
+}
+function normalizeCaso(c){
+  const nivel=parseInt(c.nivel_triage ?? c.triage_level ?? c.nivel ?? c.prioridad);
+  const pasos=(c.pasos||c.steps||[]).map(p=>{
+    const tipo=p.tipo||p.type||'otro';
+    return {
+      tipo,
+      pregunta:p.pregunta||p.question||TIPO_LABEL[tipo]||'Decisión',
+      multiple:p.multiple!==undefined?!!p.multiple:(tipo!=='diagnostico'&&tipo!=='destino'),
+      opciones:(p.opciones||p.options||[]).map(normalizeOpcion).filter(o=>o.texto)
+    };
+  }).filter(p=>p.opciones.length>=2);
+  const df=c.desenlace_fatal||{};
+  let fnd=c.discriminating_findings||c.datos_discriminantes||[];
+  if(typeof fnd==='string') fnd=fnd.split(/[;\n]|,(?![^(]*\))/).map(s=>s.trim()).filter(Boolean);
+  const id=uid();
+  return {
+    id,
+    concept_id:c.concept_id||'',
+    variant_id:c.variant_id||'',
+    diagnosis_label:c.diagnosis_label||c.diagnostico||'',
+    etiqueta:c.etiqueta||c.nombre||'Paciente',
+    edad:c.edad??c.age??'',
+    sexo:c.sexo||c.sex||'',
+    motivo_consulta:c.motivo_consulta||c.motivo||'',
+    signos_vitales:c.signos_vitales||'',
+    hallazgos:c.hallazgos||'',
+    nivel_triage:nivel,
+    urgencia:Number(c.urgencia)||0,
+    justificacion_triage:c.justificacion_triage||c.justificacion||'',
+    discriminating_findings:fnd,
+    por_que_no_superior:c.por_que_no_superior||c.why_not_higher||'',
+    por_que_no_inferior:c.por_que_no_inferior||c.why_not_lower||'',
+    fuente:c.fuente||c.source||'',
+    desenlace_fatal:{tipo:df.tipo==='secuela'?'secuela':'muerte',descripcion:df.descripcion||''},
+    tema_id:null,
+    tema:c.tema||'',
+    especialidad:c.especialidad||'',
+    pasos
+  };
+}
+function parseCasosJSON(text){
+  const cleaned=(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+  let parsed;
+  try{ parsed=JSON.parse(cleaned); }catch(e){ parsed=JSON.parse(sanitizeJSONText(cleaned)); }
+  parsed=deepCleanStrings(parsed);
+  const raw=Array.isArray(parsed)?parsed:(parsed.casos||parsed.guardia?.casos||(parsed.motivo_consulta?[parsed]:null));
+  if(!raw) throw new Error('Formato no reconocido — se esperaba {"casos":[...]}');
+  const casos=raw.map(normalizeCaso).filter(c=>c.motivo_consulta&&c.nivel_triage>=1&&c.nivel_triage<=5);
+  if(!casos.length) throw new Error('No hay casos válidos (cada uno necesita motivo_consulta y nivel_triage 1–5)');
+  return casos;
+}
+
+// ══════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════
+const CASOS_KEY='mf_guardia_casos';
+function loadCasosDB(){ try{ const d=JSON.parse(localStorage.getItem(CASOS_KEY)); return d&&Array.isArray(d.casos)?d:{casos:[]}; }catch(e){ return {casos:[]}; } }
+function saveCasosDB(){ localStorage.setItem(CASOS_KEY,JSON.stringify(casosDB)); }
+const HISTORIAL_KEY='mf_guardia_historial';
+function loadHistorial(){ try{ return JSON.parse(localStorage.getItem(HISTORIAL_KEY))||[]; }catch(e){ return []; } }
+function saveHistorial(h){ localStorage.setItem(HISTORIAL_KEY,JSON.stringify(h)); }
+const STATS_KEY='mf_guardia_case_stats';
+const CONCEPT_KEY='mf_guardia_concept_stats';
+const ERRORES_KEY='mf_guardia_errores';
+function loadJSON(k,def){ try{ return JSON.parse(localStorage.getItem(k))||def; }catch(e){ return def; } }
+function saveStats(){ localStorage.setItem(STATS_KEY,JSON.stringify(caseStats)); }
+function saveConcepts(){ localStorage.setItem(CONCEPT_KEY,JSON.stringify(conceptStats)); }
+const CFG_KEY='mf_guardia_cfg';
+let cfg=Object.assign({modo:'real',triageSec:180,manejoSec:0,nPac:'rand',llegadas:1,origen:'todo',selTemas:[]},loadJSON(CFG_KEY,{}));
+function saveCfg(){ localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); }
+let casosDB=loadCasosDB();
+let caseStats=loadJSON(STATS_KEY,{});
+let conceptStats=loadJSON(CONCEPT_KEY,{});
+
+// ══════════════════════════════════════
+//  TEMARIO — se lee del módulo Estudiar (mf_folders), nunca se escribe desde aquí
+// ══════════════════════════════════════
+const FOLDERS_KEY='mf_folders';
+let remoteFolders=null;
+let TEMARIO=[];
+function refreshTemario(){
+  let local=loadJSON(FOLDERS_KEY,[]);
+  let merged=local;
+  if(Array.isArray(remoteFolders)){
+    merged=[...remoteFolders];
+    local.forEach(l=>{ if(!merged.find(m=>m&&m.id===l.id)) merged.push(l); });
+  }
+  TEMARIO=merged.filter(f=>f&&f.id&&f.name).map(f=>({
+    id:f.id, name:String(f.name).trim(),
+    especialidad:String(f.especialidad||'').trim()||'Sin especialidad',
+    emoji:f.emoji||'📁'
+  }));
+}
+function temaById(id){ return id?TEMARIO.find(t=>t.id===id)||null:null; }
+function matchTema(name,esp){
+  if(!name) return null;
+  let n=name, e=esp||'';
+  const m=String(name).split(/\s*[›>|\/]\s*/);
+  if(m.length>1){ e=e||m[0]; n=m[m.length-1]; }
+  const cands=TEMARIO.filter(t=>norm(t.name)===norm(n));
+  if(cands.length>1&&e){ const f=cands.find(t=>norm(t.especialidad)===norm(e)); if(f) return f; }
+  return cands[0]||null;
+}
+function especialidades(){
+  const order=[]; const map={};
+  TEMARIO.forEach(t=>{ if(!map[t.especialidad]){ map[t.especialidad]=[]; order.push(t.especialidad); } map[t.especialidad].push(t); });
+  return order.map(e=>({esp:e,temas:map[e]}));
+}
+function temaLabel(c){
+  const t=temaById(c.tema_id);
+  if(t) return `${t.especialidad} › ${t.name}`;
+  if(c.tema) return `${c.tema} (no está en tu temario)`;
+  return 'Sin tema';
+}
+
+// ══════════════════════════════════════
+//  ESTADÍSTICAS, DOMINIO Y REPASO
+// ══════════════════════════════════════
+function outcomeCat(p){ if(p.estado!=='vivo') return 'fatal'; if(p.vida>=70) return 'buena'; if(p.vida>=40) return 'tor'; return 'mala'; }
+const CAT_ICO={buena:'💚',tor:'🟡',mala:'🔴',fatal:'💀'};
+function isDominado(cid){ const s=conceptStats[cid]; return !!(s&&s.dominado); }
+function conceptWeight(cid){
+  const s=conceptStats[cid];
+  if(!s) return 1.5;
+  if(s.ultimo==='fallo') return 4;
+  if(s.dominado) return 0.4;
+  return 1;
+}
+function weightedPickBy(items,k,w){
+  const pool=[...items], out=[];
+  while(out.length<k&&pool.length){
+    const tot=pool.reduce((a,x)=>a+w(x),0);
+    let r=Math.random()*tot, i=0;
+    for(;i<pool.length;i++){ r-=w(pool[i]); if(r<=0) break; }
+    out.push(pool.splice(Math.min(i,pool.length-1),1)[0]);
+  }
+  return out;
+}
+// Elige k casos: primero conceptos (pesados por repaso), luego la variante menos reciente de cada uno
+function pickCases(pool,k){
+  const byC={};
+  pool.forEach(c=>{ const cid=conceptId(c); (byC[cid]=byC[cid]||[]).push(c); });
+  const concepts=weightedPickBy(Object.keys(byC),k,conceptWeight);
+  const out=concepts.map(cid=>{
+    const vs=shuffle(byC[cid]);
+    vs.sort((a,b)=>((caseStats[a.id]||{}).fecha||0)-((caseStats[b.id]||{}).fecha||0));
+    return vs[0];
+  });
+  if(out.length<k){ // pocos conceptos: completa con variantes restantes
+    const rest=shuffle(pool.filter(c=>!out.includes(c)));
+    while(out.length<k&&rest.length) out.push(rest.shift());
+  }
+  return out;
+}
+function temaStats(temaId){
+  const cs=casosDB.casos.filter(c=>c.tema_id===temaId);
+  let n=0,b=0,f=0,fallas=0;
+  cs.forEach(c=>{ const s=caseStats[c.id]; if(s){ n+=s.n||0; b+=s.buenas||0; f+=s.fatales||0; } });
+  const cids=[...new Set(cs.map(conceptId))];
+  cids.forEach(cid=>{ const s=conceptStats[cid]; if(s&&s.ultimo==='fallo') fallas++; });
+  cs.forEach(c=>{ const s=caseStats[c.id]; if(s&&s.ultimo&&s.ultimo!=='buena'&&!conceptStats[conceptId(c)]) fallas++; });
+  return {casos:cs.length,n,b,f,fallas,conceptos:cids.length,dominados:cids.filter(isDominado).length};
+}
+function isFallado(c){
+  const cs=conceptStats[conceptId(c)];
+  if(cs) return cs.ultimo==='fallo';
+  const s=caseStats[c.id]; return !!(s&&s.ultimo&&s.ultimo!=='buena');
+}
+function getPool(){
+  if(cfg.origen==='temas'){ const set=new Set(cfg.selTemas); return casosDB.casos.filter(c=>set.has(c.tema_id)); }
+  if(cfg.origen==='fallados') return casosDB.casos.filter(isFallado);
+  return casosDB.casos;
+}
+function mergeConcept(l,r){
+  if(!l) return r; if(!r) return l;
+  const dias=[...new Set([...(l.dias||[]),...(r.dias||[])])].sort();
+  const newer=(r.fecha||0)>(l.fecha||0)?r:l;
+  const tipos={...(l.tipos||{})};
+  Object.entries(r.tipos||{}).forEach(([k,v])=>{ tipos[k]=Math.max(tipos[k]||0,v); });
+  const m={dias,intentos:Math.max(l.intentos||0,r.intentos||0),fallos:Math.max(l.fallos||0,r.fallos||0),ultimo:newer.ultimo,fecha:Math.max(l.fecha||0,r.fecha||0),tipos,fase:newer.fase};
+  m.dominado=dias.length>=PENAL.dominioDias&&m.ultimo==='acierto';
+  return m;
+}
+
+// ══════════════════════════════════════
+//  FIREBASE SYNC
+// ══════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyAKvKEYXriAa2jh4cylzk3F4KiOECauTEU",
+  authDomain: "examenes-egel.firebaseapp.com",
+  projectId: "examenes-egel",
+  storageBucket: "examenes-egel.firebasestorage.app",
+  messagingSenderId: "476490499802",
+  appId: "1:476490499802:web:b7f343d5eb5596b1b847e3"
+};
+let fsdb=null;
+try{ firebase.initializeApp(firebaseConfig); fsdb=firebase.firestore(); }catch(e){ console.warn('Firebase no disponible:',e); }
+const DEVICE_ID=localStorage.getItem('mf_device')||(()=>{ const id=uid(); localStorage.setItem('mf_device',id); return id; })();
+let fbUnsub=null;
+
+// Idéntica al resto de módulos para que la llave de sync coincida
+function normalizeSyncKey(str){
+  return str.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"_");
+}
+function getSyncPassphrase(){ return localStorage.getItem("mf_sync_passphrase")||""; }
+function setSyncPassphrase(p){ localStorage.setItem("mf_sync_passphrase",p); }
+function getFirebaseProfileKey(){
+  try{
+    const passphrase=getSyncPassphrase();
+    if(passphrase) return "phrase_"+normalizeSyncKey(passphrase);
+    const profiles=JSON.parse(localStorage.getItem("mf_profiles"))||[];
+    const profile=profiles.find(p=>p.id===localStorage.getItem("mf_active_profile"));
+    return profile?normalizeSyncKey(profile.name):"default";
+  }catch(e){ return "default"; }
+}
+function showSyncPassphrasePrompt(){
+  const current=getSyncPassphrase();
+  const val=prompt(current
+    ?"🔑 Tu frase de sincronización actual (edítala si quieres cambiarla):\n\nEscribe la MISMA frase en cada dispositivo y módulo para que todo se sincronice automáticamente."
+    :"🔑 Crea una frase de sincronización\n\nEscribe la MISMA frase en cada dispositivo y en cada módulo (flashcards, banco, guardia, pase de visita, stats, hábitos) para que todo se sincronice solo.",current);
+  if(val===null) return;
+  const trimmed=val.trim();
+  setSyncPassphrase(trimmed);
+  showToast(trimmed?"🔑 Frase guardada — reconectando...":"Frase eliminada — reconectando...","success");
+  loadAllFromFirebase();
+}
+$("btnSyncPassphrase").addEventListener("click",showSyncPassphrasePrompt);
+
+function profileDoc(){ return fsdb.collection('mf_profiles').doc(getFirebaseProfileKey()); }
+function casosCol(){ return profileDoc().collection('guardia_casos'); }
+async function syncCasoToFirebase(caso){
+  if(!fsdb||!caso) return;
+  try{ await casosCol().doc(caso.id).set({...caso,updatedAt:Date.now(),deviceId:DEVICE_ID}); }
+  catch(e){ console.warn('Firebase caso sync error:',e); }
+}
+async function deleteCasoFromFirebase(id){
+  if(!fsdb) return;
+  try{ await casosCol().doc(id).delete(); }catch(e){ console.warn('Firebase caso delete error:',e); }
+}
+function stripMeta(d){ const {updatedAt,deviceId,...rest}=d; return rest; }
+function startCasosListener(){
+  if(!fsdb) return;
+  if(fbUnsub) fbUnsub();
+  fbUnsub=casosCol().onSnapshot(snap=>{
+    let changed=false;
+    snap.docChanges().forEach(ch=>{
+      const d=ch.doc.data();
+      if(d.deviceId===DEVICE_ID) return;
+      if(ch.type==='removed'){ casosDB.casos=casosDB.casos.filter(c=>c.id!==ch.doc.id); }
+      else{
+        const c=stripMeta(d); const i=casosDB.casos.findIndex(x=>x.id===c.id);
+        if(i>-1) casosDB.casos[i]=c; else casosDB.casos.push(c);
+      }
+      changed=true;
+    });
+    if(changed){ saveCasosDB(); renderHome(); }
+  },e=>console.warn('Firebase listener error:',e));
+}
+async function loadCasosFromFirebase(){
+  if(!fsdb) return;
+  try{
+    const snap=await casosCol().get();
+    const remoteIds=new Set(snap.docs.map(d=>d.id));
+    snap.docs.forEach(doc=>{
+      const c=stripMeta(doc.data()); const i=casosDB.casos.findIndex(x=>x.id===c.id);
+      if(i>-1) casosDB.casos[i]=c; else casosDB.casos.push(c);
+    });
+    casosDB.casos.forEach(c=>{ if(!remoteIds.has(c.id)) syncCasoToFirebase(c); });
+    saveCasosDB();
+  }catch(e){ console.warn('Firebase load error:',e); }
+  startCasosListener();
+}
+async function syncMisc(docId,data){
+  if(!fsdb) return;
+  try{ await profileDoc().collection('misc').doc(docId).set({data,updatedAt:Date.now(),deviceId:DEVICE_ID}); }
+  catch(e){ console.warn(`Firebase misc(${docId}) sync error:`,e); }
+}
+async function loadMisc(docId){
+  if(!fsdb) return null;
+  try{ const d=await profileDoc().collection('misc').doc(docId).get(); return d.exists?d.data().data:null; }
+  catch(e){ console.warn(`Firebase misc(${docId}) load error:`,e); return null; }
+}
+async function loadHistorialFromFirebase(){
+  const remote=await loadMisc('guardia_historial');
+  const hist=loadHistorial();
+  if(!remote){ if(hist.length) syncMisc('guardia_historial',hist); return; }
+  const ids=new Set(hist.map(h=>h.id));
+  const merged=[...hist,...remote.filter(h=>!ids.has(h.id))].sort((a,b)=>a.date-b.date);
+  saveHistorial(merged);
+  if(merged.length!==remote.length) syncMisc('guardia_historial',merged);
+}
+async function loadStatsFromFirebase(){
+  const remote=await loadMisc('guardia_case_stats');
+  if(!remote){ if(Object.keys(caseStats).length) syncMisc('guardia_case_stats',caseStats); return; }
+  let changed=false;
+  Object.keys(remote).forEach(id=>{
+    const r=remote[id], l=caseStats[id];
+    if(!l||(r.fecha||0)>(l.fecha||0)) caseStats[id]=r;
+    else if((l.fecha||0)>(r.fecha||0)) changed=true;
+  });
+  Object.keys(caseStats).forEach(id=>{ if(!remote[id]) changed=true; });
+  saveStats();
+  if(changed) syncMisc('guardia_case_stats',caseStats);
+}
+async function loadConceptsFromFirebase(){
+  const remote=await loadMisc('guardia_concept_stats');
+  if(!remote){ if(Object.keys(conceptStats).length) syncMisc('guardia_concept_stats',conceptStats); return; }
+  const before=JSON.stringify(remote);
+  Object.keys(remote).forEach(cid=>{ conceptStats[cid]=mergeConcept(conceptStats[cid],remote[cid]); });
+  saveConcepts();
+  if(JSON.stringify(conceptStats)!==before) syncMisc('guardia_concept_stats',conceptStats);
+}
+async function loadFoldersFromFirebase(){
+  const r=await loadMisc('folders');
+  if(Array.isArray(r)) remoteFolders=r;
+  refreshTemario();
+}
+function loadAllFromFirebase(){
+  if(!fsdb) return;
+  Promise.all([loadCasosFromFirebase(),loadHistorialFromFirebase(),loadStatsFromFirebase(),loadConceptsFromFirebase(),loadFoldersFromFirebase()])
+    .then(renderHome).catch(e=>console.warn(e));
+}
+
+// ══════════════════════════════════════
+//  INICIO
+// ══════════════════════════════════════
+let temaFilter='todos', temaQuery='';
+const openEsp=new Set();
+
+function renderHome(){ renderCfg(); renderPoolInfo(); renderTemario(); renderCasosList(); renderHistorial(); }
+
+function renderCfg(){
+  document.querySelectorAll('[data-cfg]').forEach(b=>b.classList.toggle('sel',String(cfg[b.dataset.cfg])===b.dataset.val));
+  document.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('sel',b.dataset.tf===temaFilter));
+}
+document.querySelectorAll('[data-cfg]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.cfg, v=b.dataset.val;
+  cfg[k]=isNaN(v)?v:parseInt(v); saveCfg(); renderCfg(); renderPoolInfo();
+}));
+document.querySelectorAll('[data-tf]').forEach(b=>b.addEventListener('click',()=>{ temaFilter=b.dataset.tf; renderCfg(); renderTemario(); }));
+$('temaSearch').addEventListener('input',e=>{ temaQuery=e.target.value; renderTemario(); });
+
+function renderPoolInfo(){
+  const pool=getPool(), btn=$('btnStart'), info=$('poolInfo');
+  let txt='';
+  if(!casosDB.casos.length) txt='Todavía no tienes casos. Usa <b>📥 Importar casos</b>: puedes generar el prompt con los temas de tu temario.';
+  else if(cfg.origen==='temas') txt=cfg.selTemas.length
+      ?`<b>${cfg.selTemas.length}</b> tema(s) elegidos · <b>${pool.length}</b> caso(s) disponibles`
+      :'Elige temas tocándolos en <b>🗺️ Temario</b>.';
+  else if(cfg.origen==='fallados') txt=`<b>${pool.length}</b> caso(s) de conceptos que fallaste la última vez.`;
+  else txt=`<b>${pool.length}</b> caso(s) de todo tu temario. Los conceptos que has fallado salen más seguido.`;
+  const cids=new Set(casosDB.casos.map(conceptId));
+  const dom=[...cids].filter(isDominado).length;
+  if(casosDB.casos.length) txt+=`<br>🧠 ${dom}/${cids.size} concepto(s) dominados (bien resueltos en ${PENAL.dominioDias} días distintos).`;
+  if(casosDB.casos.length&&pool.length<3) txt+='<br><span style="color:var(--gold)">Necesitas al menos 3 casos para una guardia.</span>';
+  info.innerHTML=txt;
+  btn.disabled=pool.length<3;
+}
+
+function renderTemario(){
+  const list=$('temarioList'), sum=$('tmSummary');
+  if(!TEMARIO.length){
+    $('tmControls').style.display='none';
+    sum.innerHTML='';
+    list.innerHTML=`<div class="empty-state"><div class="ico">🗺️</div><p>No encontré tu temario en este dispositivo.<br>Impórtalo en <b>📚 Estudiar → 📋 Importar temario</b> y aparecerá aquí automáticamente (si usas frase de sincronización, también se baja solo).</p></div>`;
+    return;
+  }
+  $('tmControls').style.display='block';
+  const conCasos=TEMARIO.filter(t=>casosDB.casos.some(c=>c.tema_id===t.id)).length;
+  const sinTema=casosDB.casos.filter(c=>!temaById(c.tema_id)).length;
+  const pct=Math.round(conCasos/TEMARIO.length*100);
+  sum.innerHTML=`<b>${TEMARIO.length}</b> temas · <b>${conCasos}</b> con casos (${pct}%) · <b>${TEMARIO.length-conCasos}</b> sin casos${sinTema?` · ${sinTema} caso(s) sin tema`:''}
+    <div class="cov-bar"><i style="width:${pct}%"></i></div>`;
+
+  const q=norm(temaQuery), sel=new Set(cfg.selTemas);
+  const groups=especialidades().map(g=>{
+    const rows=g.temas.map(t=>({t,s:temaStats(t.id)})).filter(({t,s})=>{
+      if(q && !norm(t.name).includes(q) && !norm(g.esp).includes(q)) return false;
+      if(temaFilter==='sin') return s.casos===0;
+      if(temaFilter==='fallas') return s.fallas>0;
+      if(temaFilter==='elegidos') return sel.has(t.id);
+      return true;
+    });
+    return {...g,rows};
+  }).filter(g=>g.rows.length);
+
+  if(!groups.length){ list.innerHTML='<div class="empty-state" style="padding:16px;">Ningún tema coincide.</div>'; return; }
+  const forceOpen=!!q||temaFilter!=='todos';
+  list.innerHTML=groups.map(g=>{
+    const total=g.temas.length, cc=g.temas.filter(t=>casosDB.casos.some(c=>c.tema_id===t.id)).length;
+    const nSel=g.temas.filter(t=>sel.has(t.id)).length;
+    return `<details class="esp-group" data-esp="${esc(g.esp)}" ${forceOpen||openEsp.has(g.esp)?'open':''}>
+      <summary><div class="esp-name">${esc(g.esp)}<small>${cc}/${total} temas con casos${nSel?` · ${nSel} elegido(s)`:''}</small></div>
+        <div class="esp-cov"><div class="cov-bar" style="margin:0"><i style="width:${Math.round(cc/total*100)}%"></i></div></div></summary>
+      <div class="esp-tools"><button class="btn-small" data-selall="${esc(g.esp)}">Elegir todos</button><button class="btn-small" data-selnone="${esc(g.esp)}">Quitar</button></div>
+      ${g.rows.map(({t,s})=>{
+        const badge=s.casos?`<span class="badge ${s.fallas?'b-warn':'b-some'}">${s.casos} caso${s.casos>1?'s':''}</span>`:'<span class="badge b-none">sin casos</span>';
+        const st=s.n?`${s.n} atención(es) · ${Math.round(s.b/s.n*100)}% buena evolución${s.f?` · 💀 ${s.f}`:''} · 🧠 ${s.dominados}/${s.conceptos} dominado(s)`:(s.casos?'sin jugar todavía':'');
+        return `<div class="tema-row ${sel.has(t.id)?'sel':''}" data-tema="${t.id}">
+          <div class="tema-check">${sel.has(t.id)?'✓':''}</div>
+          <div class="tema-name">${esc(t.name)}${st?`<small>${st}</small>`:''}</div>${badge}</div>`;
+      }).join('')}
+    </details>`;
+  }).join('');
+
+  list.querySelectorAll('.esp-group').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) openEsp.add(d.dataset.esp); else openEsp.delete(d.dataset.esp); }));
+  list.querySelectorAll('[data-tema]').forEach(r=>r.addEventListener('click',()=>toggleTemaSel([r.dataset.tema])));
+  list.querySelectorAll('[data-selall]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); const ids=TEMARIO.filter(t=>t.especialidad===b.dataset.selall).map(t=>t.id); setTemasSel(ids,true); }));
+  list.querySelectorAll('[data-selnone]').forEach(b=>b.addEventListener('click',e=>{ e.preventDefault(); const ids=TEMARIO.filter(t=>t.especialidad===b.dataset.selnone).map(t=>t.id); setTemasSel(ids,false); }));
+}
+function toggleTemaSel(ids){ const on=!cfg.selTemas.includes(ids[0]); setTemasSel(ids,on); }
+function setTemasSel(ids,on){
+  const s=new Set(cfg.selTemas);
+  ids.forEach(id=>on?s.add(id):s.delete(id));
+  cfg.selTemas=[...s];
+  if(on&&cfg.origen!=='temas'){ cfg.origen='temas'; showToast('📚 Guardia por temas elegidos'); }
+  saveCfg(); renderCfg(); renderPoolInfo(); renderTemario();
+}
+
+function renderCasosList(){
+  const list=$('casosList'), n=casosDB.casos.length;
+  if(!n){
+    list.innerHTML=`<div class="empty-state"><div class="ico">🚨</div><p>Todavía no tienes casos clínicos.<br>Usa <strong>📥 Importar casos</strong> (o carga los de ejemplo).</p></div>`;
+    return;
+  }
+  const dots=[1,2,3,4,5].map(l=>{ const k=casosDB.casos.filter(c=>c.nivel_triage===l).length; return k?`<span><span class="nivel-dot" style="background:${NIVEL[l].c}"></span> ${k}</span>`:''; }).join('');
+  list.innerHTML=`<div class="esc-row">
+    <div class="esc-info"><div class="esc-name">${n} caso(s) clínico(s)</div><div class="esc-meta">${dots}</div></div>
+    <button class="btn-danger-ghost" id="btnClearAll">🗑 Todos</button>
+  </div>
+  <details class="case-details"><summary>Ver casos</summary>
+    ${casosDB.casos.map(c=>{
+      const cs=conceptStats[conceptId(c)];
+      const meta=cs?(cs.dominado?'✅ dominado':`🧠 ${cs.dias.length}/${PENAL.dominioDias}`+(cs.ultimo==='fallo'?' · 🔁':'')):'';
+      return `<div class="case-row">
+      <span class="nivel-dot" style="background:${(NIVEL[c.nivel_triage]||NIVEL[3]).c}"></span>
+      <div class="case-row-info"><b>${esc(dxLabel(c))}</b><span>${esc(temaLabel(c))}</span></div>
+      <span class="case-row-meta">${meta}</span>
+      <button class="icon-del" data-asig="${c.id}" aria-label="Cambiar tema" title="Cambiar tema">🏷️</button>
+      <button class="icon-del" data-del="${c.id}" aria-label="Eliminar">✕</button>
+    </div>`; }).join('')}
+  </details>`;
+  $('btnClearAll').addEventListener('click',()=>{
+    if(!confirm('¿Eliminar todos los casos de guardia? No afecta tus otros datos.')) return;
+    const ids=casosDB.casos.map(c=>c.id);
+    casosDB={casos:[]}; saveCasosDB(); ids.forEach(deleteCasoFromFirebase); renderHome();
+  });
+  list.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
+    const id=b.dataset.del; const c=casosDB.casos.find(x=>x.id===id);
+    if(!confirm(`¿Eliminar "${c?dxLabel(c):''}"?`)) return;
+    casosDB.casos=casosDB.casos.filter(x=>x.id!==id); saveCasosDB(); deleteCasoFromFirebase(id); renderHome();
+  }));
+  list.querySelectorAll('[data-asig]').forEach(b=>b.addEventListener('click',()=>{
+    const c=casosDB.casos.find(x=>x.id===b.dataset.asig); if(!c) return;
+    openTemaPicker(`Tema de "${dxLabel(c)}"`,t=>{
+      c.tema_id=t?t.id:null; c.tema=t?t.name:''; c.especialidad=t?t.especialidad:'';
+      saveCasosDB(); syncCasoToFirebase(c); renderHome();
+      showToast(t?`🏷️ Asignado a ${t.name}`:'Caso sin tema','success');
+    });
+  }));
+}
+
+function renderHistorial(){
+  const hist=loadHistorial();
+  if(!hist.length){ $('historialPanel').style.display='none'; return; }
+  $('historialPanel').style.display='block';
+  $('historialList').innerHTML=[...hist].reverse().slice(0,8).map(h=>{
+    const date=new Date(h.date).toLocaleDateString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    if(h.v>=2){
+      const color=h.pct>=70?'#4ade80':h.pct>=40?'var(--gold)':'#f87171';
+      return `<div class="weak-row"><div class="weak-name">${date} · ${h.pacientes} pacientes${h.modo==='aprendizaje'?' · 🎓':''}${h.muertes?` · 💀${h.muertes}`:''}${h.secuelas?` · ⚠️${h.secuelas}`:''}</div><div style="font-weight:700;color:${color};">${h.pct}%</div></div>`;
+    }
+    const pct=h.totalPacientes>0?Math.round(h.correctPacientes/h.totalPacientes*100):0;
+    return `<div class="weak-row"><div class="weak-name">${date} · ${h.rounds} escenario(s) (versión anterior)</div><div style="font-weight:700;color:var(--muted);">${pct}%</div></div>`;
+  }).join('');
+}
+
+// ── Selector de tema (modal) ──
+let temaPickCb=null;
+function openTemaPicker(title,cb){
+  if(!TEMARIO.length){ showToast('Primero importa tu temario en 📚 Estudiar','error'); return; }
+  temaPickCb=cb; $('temaModalTitle').textContent=title; $('temaModalSearch').value='';
+  renderTemaPickList(); $('temaModal').classList.add('open');
+  setTimeout(()=>$('temaModalSearch').focus(),50);
+}
+function renderTemaPickList(){
+  const q=norm($('temaModalSearch').value);
+  const rows=TEMARIO.filter(t=>!q||norm(t.name).includes(q)||norm(t.especialidad).includes(q)).slice(0,80);
+  $('temaModalList').innerHTML=rows.map(t=>`<div class="pick-item" data-pick="${t.id}">${esc(t.name)}<small>${esc(t.especialidad)}</small></div>`).join('')||'<div class="pick-item">Sin resultados</div>';
+  $('temaModalList').querySelectorAll('[data-pick]').forEach(r=>r.addEventListener('click',()=>{ const t=temaById(r.dataset.pick); $('temaModal').classList.remove('open'); temaPickCb&&temaPickCb(t); }));
+}
+$('temaModalSearch').addEventListener('input',renderTemaPickList);
+$('btnTemaCancel').addEventListener('click',()=>$('temaModal').classList.remove('open'));
+$('btnTemaNone').addEventListener('click',()=>{ $('temaModal').classList.remove('open'); temaPickCb&&temaPickCb(null); });
+
+// ══════════════════════════════════════
+//  IMPORTAR + PROMPT
+// ══════════════════════════════════════
+const PROMPT_BASE=`Genera casos clínicos para un simulador de guardia de urgencias (México, nivel ENARM). Devuelve SOLO JSON válido dentro de un bloque de código, sin texto adicional, con esta estructura:
+
+{
+  "casos": [
+    {
+      "tema": "Nombre EXACTO del tema (de la lista de abajo)",
+      "especialidad": "Especialidad del tema",
+      "concept_id": "identificador_estable_del_concepto (ej. colangitis_aguda_grave)",
+      "variant_id": "colangitis_aguda_grave_001",
+      "diagnosis_label": "Diagnóstico completo (ej. Colangitis aguda grave con choque séptico)",
+      "etiqueta": "Síntoma principal SIN el diagnóstico (ej. Fiebre e ictericia)",
+      "edad": 58,
+      "sexo": "Masculino",
+      "motivo_consulta": "Padecimiento actual y antecedentes relevantes, sin nombrar el diagnóstico",
+      "signos_vitales": "TA, FC, FR, Temp, SatO2 y glucosa capilar si aplica",
+      "hallazgos": "Exploración física relevante, sin nombrar el diagnóstico",
+      "nivel_triage": 1,
+      "urgencia": 90,
+      "justificacion_triage": "Por qué tiene ese nivel",
+      "discriminating_findings": ["Los 2 o 3 datos que definen la gravedad, ej. hipotensión", "alteración del estado mental"],
+      "por_que_no_superior": "Por qué no es un nivel más grave (vacío si ya es rojo)",
+      "por_que_no_inferior": "Por qué no es un nivel menos grave",
+      "fuente": "GPC IMSS/CENETEC u otra guía o criterio usado (ej. Tokio TG18)",
+      "desenlace_fatal": { "tipo": "muerte", "descripcion": "Qué le pasa si se maneja mal" },
+      "pasos": [
+        { "tipo": "estudios", "pregunta": "¿Qué estudios solicitas?", "multiple": true, "opciones": [
+          { "texto": "Nombre del estudio", "valor": "correcta", "omission_severity": "critica", "resultado": "Resultado con valores concretos", "explicacion": "Por qué" }
+        ] },
+        { "tipo": "diagnostico", "pregunta": "¿Cuál es tu diagnóstico?", "multiple": false, "opciones": [] },
+        { "tipo": "tratamiento", "pregunta": "¿Qué tratamiento indicas?", "multiple": true, "opciones": [] },
+        { "tipo": "indicaciones", "pregunta": "¿Qué indicaciones dejas?", "multiple": true, "opciones": [] },
+        { "tipo": "destino", "pregunta": "¿Cuál es el destino del paciente?", "multiple": false, "opciones": [] }
+      ]
+    }
+  ]
+}
+
+Reglas:
+- El diagnóstico NO debe aparecer en "etiqueta", "motivo_consulta", "signos_vitales" ni "hallazgos"; solo en "diagnosis_label", "justificacion_triage", el paso de diagnóstico y las explicaciones.
+- nivel_triage: 1 rojo (reanimación), 2 naranja (emergencia), 3 amarillo (urgencia), 4 verde (urgencia menor), 5 azul (no urgente). "urgencia" (0-100) desempata dentro del mismo nivel. Varía los niveles entre casos según lo que sea realista para cada tema.
+- "valor" de cada opción: "correcta", "aceptable" (válida pero no ideal), "incorrecta" o "peligrosa".
+- En cada opción "correcta" indica "omission_severity": "critica" si omitirla pone en riesgo la vida de inmediato (ej. no reanimar, no dar antibiótico en choque séptico, no hacer ECG en dolor torácico), "diferible" si es importante pero no urgente (ej. referencia electiva, estatina) o "ninguna".
+- En opciones "peligrosa" puedes poner "life_penalty" (10-25) según el daño potencial, y "fatal": true solo si por sí sola mata o deja secuela.
+- 4 a 7 opciones por paso. Distractores FINOS: al menos dos opciones que parezcan correctas y se separen por un detalle (tiempo de evolución, gravedad, contraindicación, estudio inicial vs confirmatorio, tratamiento definitivo vs temporal). Nada de opciones absurdas. Cada distractor explica brevemente por qué no gana en este caso.
+- En "estudios", cada opción lleva "resultado" con valores concretos coherentes con el caso (también las incorrectas).
+- Medicamentos con nombre, dosis, vía y frecuencia; usa rangos cuando la guía los acepte.
+- En "destino", incluye la conducta definitiva (reperfusión, cirugía, CPRE, traslado…), no solo el área.
+- Apégate a las GPC mexicanas (IMSS/CENETEC) y guías internacionales vigentes. Llena "explicacion" en todas las opciones.
+- Si te pido variantes de un caso, conserva el mismo "concept_id" y cambia edad, sexo, valores y redacción sin cambiar la lógica clínica; cada variante con su propio "variant_id".
+- desenlace_fatal.tipo: "muerte" o "secuela".`;
+
+let promptTemas=[];
+function buildPrompt(){
+  const n=parseInt($('promptN').value)||4;
+  if(!promptTemas.length) return PROMPT_BASE+`\n\nGenera ${n} casos sobre: [TEMA O ESPECIALIDAD]. En "tema" pon el nombre del tema.`;
+  const lista=promptTemas.map(id=>temaById(id)).filter(Boolean).map(t=>`- ${t.name} (${t.especialidad})`).join('\n');
+  const reparto=promptTemas.length>=n
+    ?`Si hay más temas que casos, usa temas distintos para cada caso.`
+    :`Reparte los casos entre estos temas; puedes repetir temas.`;
+  return PROMPT_BASE+`\n\nGenera ${n} casos sobre estos temas de mi temario. En "tema" copia el nombre EXACTAMENTE como aparece aquí (sin la especialidad entre paréntesis) y en "especialidad" la que viene entre paréntesis. ${reparto}\n${lista}`;
+}
+function renderPromptChips(){
+  $('promptChips').innerHTML=promptTemas.map(id=>{ const t=temaById(id); return t?`<span class="chip">${esc(t.name)} <small>${esc(t.especialidad)}</small><button data-rm="${id}">✕</button></span>`:''; }).join('')
+    ||'<span style="font-size:12px;color:var(--faint);">Sin temas: el prompt quedará con un espacio para que escribas el tema.</span>';
+  $('promptChips').querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{ promptTemas=promptTemas.filter(x=>x!==b.dataset.rm); renderPromptChips(); renderPromptResults(); }));
+}
+function renderPromptResults(){
+  const q=norm($('promptSearch').value), box=$('promptResults');
+  if(!q){ box.innerHTML=''; return; }
+  const rows=TEMARIO.filter(t=>norm(t.name).includes(q)||norm(t.especialidad).includes(q)).slice(0,25);
+  box.innerHTML=rows.map(t=>{ const s=temaStats(t.id); return `<div class="pick-item ${promptTemas.includes(t.id)?'on':''}" data-add="${t.id}">${promptTemas.includes(t.id)?'✓ ':''}${esc(t.name)}<small>${esc(t.especialidad)} · ${s.casos} caso(s)</small></div>`; }).join('')||'<div class="pick-item">Sin resultados</div>';
+  box.querySelectorAll('[data-add]').forEach(r=>r.addEventListener('click',()=>{
+    const id=r.dataset.add;
+    promptTemas=promptTemas.includes(id)?promptTemas.filter(x=>x!==id):[...promptTemas,id];
+    renderPromptChips(); renderPromptResults();
+  }));
+}
+$('promptSearch').addEventListener('input',renderPromptResults);
+$('btnAddSinCasos').addEventListener('click',()=>{
+  if(!TEMARIO.length){ showToast('No encontré tu temario','error'); return; }
+  const n=parseInt($('promptN').value)||4;
+  const sin=shuffle(TEMARIO.filter(t=>!casosDB.casos.some(c=>c.tema_id===t.id)&&!promptTemas.includes(t.id))).slice(0,n);
+  if(!sin.length){ showToast('🎉 Todos tus temas ya tienen casos'); return; }
+  promptTemas=[...promptTemas,...sin.map(t=>t.id)]; renderPromptChips();
+});
+$('btnAddElegidos').addEventListener('click',()=>{
+  if(!cfg.selTemas.length){ showToast('No tienes temas elegidos en 🗺️ Temario','error'); return; }
+  promptTemas=[...new Set([...promptTemas,...cfg.selTemas.filter(id=>temaById(id))])]; renderPromptChips();
+});
+$('btnClearPromptTemas').addEventListener('click',()=>{ promptTemas=[]; renderPromptChips(); renderPromptResults(); });
+$('btnCopyPrompt').addEventListener('click',async()=>{
+  const txt=buildPrompt();
+  try{ await navigator.clipboard.writeText(txt); showToast('📋 Prompt copiado — pégalo en tu IA','success'); }
+  catch(e){ $('jsonInput').value=txt; showToast('No se pudo copiar; te lo dejé en el cuadro de texto'); }
+});
+
+function fillDefaultTemaSelect(){
+  const sel=$('defaultTema');
+  sel.innerHTML='<option value="">— Sin tema —</option>'+especialidades().map(g=>`<optgroup label="${esc(g.esp)}">${g.temas.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  if(promptTemas.length===1) sel.value=promptTemas[0];
+}
+
+const O=(texto,valor,x={})=>Object.assign({texto,valor},x);
+const C='critica';
+const SAMPLE={casos:[
+{
+  tema:"Síndrome coronario agudo",especialidad:"Cardiología",
+  concept_id:"iamcest_anterior",variant_id:"iamcest_anterior_001",
+  diagnosis_label:"Infarto agudo de miocardio con elevación del ST de cara anterior",
+  etiqueta:"Dolor torácico",edad:58,sexo:"Masculino",
+  motivo_consulta:"Dolor retroesternal opresivo de 40 minutos de evolución, irradiado a brazo izquierdo y mandíbula, con diaforesis y náusea. Tabaquismo activo e hipertensión sin tratamiento regular.",
+  signos_vitales:"TA 150/90 mmHg · FC 98 lpm · FR 20 rpm · Temp 36.6 °C · SatO2 95% aire ambiente",
+  hallazgos:"Diaforético y ansioso. Ruidos cardiacos rítmicos sin soplos, campos pulmonares limpios, pulsos periféricos simétricos.",
+  nivel_triage:1,urgencia:95,
+  justificacion_triage:"Síndrome coronario agudo probable: el ECG debe hacerse e interpretarse en ≤10 minutos desde la llegada y la reperfusión depende del tiempo.",
+  discriminating_findings:["Dolor torácico opresivo típico de 40 min","Irradiación a brazo y mandíbula con diaforesis","Factores de riesgo cardiovascular"],
+  por_que_no_superior:"",
+  por_que_no_inferior:"Aunque está hemodinámicamente estable, el dolor isquémico en curso es tiempo-dependiente: no puede esperar como un naranja.",
+  fuente:"GPC IMSS/CENETEC de síndrome coronario agudo con elevación del ST",
+  desenlace_fatal:{tipo:"muerte",descripcion:"Fibrilación ventricular por isquemia miocárdica no reperfundida."},
+  pasos:[
+    {tipo:"estudios",pregunta:"¿Qué estudios solicitas?",multiple:true,opciones:[
+      O("Electrocardiograma de 12 derivaciones","correcta",{omission_severity:C,dano:30,resultado:"Ritmo sinusal 98 lpm. Elevación del ST de 3 mm en V1–V4 con depresión recíproca en DII, DIII y aVF.",explicacion:"Primer estudio, en ≤10 min: define IAMCEST y la necesidad de reperfusión inmediata."}),
+      O("Troponina I de alta sensibilidad","correcta",{omission_severity:"diferible",resultado:"Troponina I-hs 180 ng/L (referencia < 26).",explicacion:"Confirma daño miocárdico, pero en IAMCEST no se espera su resultado para reperfundir."}),
+      O("Biometría hemática, química sanguínea, electrolitos y tiempos de coagulación","aceptable",{resultado:"Hb 15.1 g/dL, plaquetas 245 mil, creatinina 0.9 mg/dL, K 4.2 mEq/L, TP y TTPa normales.",explicacion:"Útiles antes de antitrombóticos o fibrinólisis, sin retrasar la reperfusión."}),
+      O("Radiografía de tórax portátil","aceptable",{resultado:"Sin cardiomegalia, sin congestión ni ensanchamiento mediastinal.",explicacion:"Razonable si no retrasa la reperfusión."}),
+      O("Angiotomografía de tórax","incorrecta",{resultado:"Sin datos de disección aórtica ni tromboembolia pulmonar.",explicacion:"Sin datos clínicos de disección (pulsos simétricos, sin soplo): retrasa la reperfusión y expone a contraste."})
+    ]},
+    {tipo:"diagnostico",pregunta:"¿Cuál es tu diagnóstico?",multiple:false,opciones:[
+      O("Infarto agudo de miocardio con elevación del ST de cara anterior","correcta",{explicacion:"Elevación del ST ≥2 mm en derivaciones contiguas con cambios recíprocos y dolor típico."}),
+      O("Síndrome coronario agudo sin elevación del ST","incorrecta",{explicacion:"La elevación persistente del ST con cambios recíprocos define IAMCEST, no un SICA sin elevación."}),
+      O("Pericarditis aguda","incorrecta",{explicacion:"La pericarditis da elevación difusa y cóncava con depresión del PR, sin cambios recíprocos."}),
+      O("Disección aórtica","incorrecta",{explicacion:"No hay asimetría de pulsos ni dolor transfictivo irradiado a espalda."})
+    ]},
+    {tipo:"tratamiento",pregunta:"¿Qué tratamiento indicas?",multiple:true,opciones:[
+      O("Ácido acetilsalicílico 300 mg VO masticado (dosis de carga)","correcta",{omission_severity:C,dano:30,explicacion:"Antiagregación inmediata en todo SICA sin contraindicación."}),
+      O("Inhibidor P2Y12 de carga: clopidogrel 600 mg VO (300 mg si recibirá fibrinólisis) o ticagrelor 180 mg VO","correcta",{omission_severity:"diferible",explicacion:"Doble antiagregación antes de la reperfusión."}),
+      O("Anticoagulación con heparina no fraccionada IV en bolo o enoxaparina","correcta",{omission_severity:"diferible",explicacion:"Indicada junto con la estrategia de reperfusión."}),
+      O("Nitroglicerina 0.4 mg sublingual para el dolor (sin hipotensión ni uso reciente de inhibidores de PDE5)","aceptable",{explicacion:"Alivia síntomas; no cambia la mortalidad."}),
+      O("Oxígeno por puntas nasales a 3 L/min","incorrecta",{life_penalty:0,explicacion:"Con SatO2 ≥90% no está indicado y no mejora desenlaces."}),
+      O("Diclofenaco 75 mg IM para el dolor","peligrosa",{life_penalty:20,explicacion:"Los AINE distintos a la aspirina aumentan reinfarto, ruptura miocárdica y muerte en el IAM."})
+    ]},
+    {tipo:"indicaciones",pregunta:"¿Qué indicaciones dejas?",multiple:true,opciones:[
+      O("Activar código infarto y avisar a hemodinamia","correcta",{omission_severity:C,dano:30,explicacion:"Cada minuto de retraso en la reperfusión aumenta la mortalidad."}),
+      O("Monitorización cardiaca continua con desfibrilador a la mano","correcta",{omission_severity:C,dano:25,explicacion:"Las arritmias ventriculares son la principal causa de muerte temprana."}),
+      O("Dos accesos venosos periféricos","correcta",{omission_severity:"diferible",explicacion:"Necesarios para fármacos y posible fibrinólisis."}),
+      O("Reposo en cama","aceptable",{explicacion:"Razonable en la fase aguda."}),
+      O("Deambulación libre y dieta normal","incorrecta",{explicacion:"Paciente con isquemia en curso."})
+    ]},
+    {tipo:"destino",pregunta:"¿Cuál es el destino del paciente?",multiple:false,opciones:[
+      O("ICP primaria en hemodinamia; si no es posible en ≤120 min, fibrinólisis en ≤30 min y traslado","correcta",{explicacion:"La reperfusión es el tratamiento que cambia el pronóstico del IAMCEST."}),
+      O("Hospitalizar en unidad coronaria y decidir reperfusión con el resultado de troponinas","peligrosa",{life_penalty:25,explicacion:"Parece prudente, pero en IAMCEST el ECG basta: esperar biomarcadores retrasa la reperfusión."}),
+      O("Observación 12 h con troponinas seriadas","peligrosa",{fatal:true,explicacion:"Diferir la reperfusión en un IAMCEST es un error potencialmente mortal."}),
+      O("Alta con cita a cardiología","peligrosa",{fatal:true,explicacion:"Infarto en evolución: nunca es candidato a alta."})
+    ]}
+  ]
+},
+{
+  tema:"Cetoacidosis diabética",especialidad:"Endocrinología",
+  concept_id:"cetoacidosis_moderada",variant_id:"cetoacidosis_moderada_001",
+  diagnosis_label:"Cetoacidosis diabética moderada",
+  etiqueta:"Vómito y respiración rápida",edad:19,sexo:"Femenino",
+  motivo_consulta:"Diabética tipo 1 desde los 12 años. Suspendió la insulina hace 2 días por falta de apetito. Poliuria, polidipsia, vómito en 6 ocasiones y dolor abdominal difuso.",
+  signos_vitales:"TA 96/60 mmHg · FC 118 lpm · FR 30 rpm, respiración profunda · Temp 36.9 °C · SatO2 98% · Glucosa capilar 480 mg/dL",
+  hallazgos:"Mucosas secas, llenado capilar de 3 s, aliento afrutado. Abdomen doloroso difuso sin rebote. Glasgow 15.",
+  nivel_triage:2,urgencia:75,
+  justificacion_triage:"Deshidratación y acidosis (respiración de Kussmaul): emergencia metabólica, con vía aérea y estado neurológico conservados.",
+  discriminating_findings:["Respiración profunda y rápida (Kussmaul)","Taquicardia con TA limítrofe y llenado capilar lento","Glasgow 15"],
+  por_que_no_superior:"Glasgow 15, vía aérea permeable y sin choque franco: no requiere reanimación inmediata.",
+  por_que_no_inferior:"Acidosis y deshidratación con taquicardia: puede deteriorarse en minutos a horas.",
+  fuente:"GPC IMSS/CENETEC de crisis hiperglucémicas; consenso ADA",
+  desenlace_fatal:{tipo:"muerte",descripcion:"Paro cardiaco por hipokalemia grave durante la infusión de insulina."},
+  pasos:[
+    {tipo:"estudios",pregunta:"¿Qué estudios solicitas?",multiple:true,opciones:[
+      O("Gasometría venosa","correcta",{omission_severity:"diferible",resultado:"pH 7.14 · HCO3 12 mEq/L · pCO2 24 mmHg · lactato 1.8 mmol/L",explicacion:"Define la acidosis y su gravedad; la venosa es suficiente para seguimiento."}),
+      O("Glucosa sérica y electrolitos (Na, K, Cl)","correcta",{omission_severity:C,dano:25,resultado:"Glucosa 486 mg/dL · Na 131 mEq/L · K 4.6 mEq/L · Cl 98 mEq/L · brecha aniónica 21",explicacion:"El potasio es indispensable antes de iniciar insulina."}),
+      O("Cetonas séricas (β-hidroxibutirato)","correcta",{omission_severity:"diferible",resultado:"β-hidroxibutirato 5.2 mmol/L",explicacion:"Confirma cetosis."}),
+      O("Biometría hemática, urea, creatinina y examen general de orina","aceptable",{resultado:"Leucocitos 14,200/µL (respuesta de estrés) · creatinina 1.3 mg/dL · EGO con glucosuria y cetonuria +++",explicacion:"Busca desencadenante y lesión renal prerrenal."}),
+      O("TAC de abdomen","incorrecta",{resultado:"Sin alteraciones.",explicacion:"El dolor abdominal es frecuente en la CAD y suele ceder al corregir la acidosis."})
+    ]},
+    {tipo:"diagnostico",pregunta:"¿Cuál es tu diagnóstico?",multiple:false,opciones:[
+      O("Cetoacidosis diabética moderada","correcta",{explicacion:"pH 7.00–7.24 y HCO3 10–15 con paciente alerta."}),
+      O("Cetoacidosis diabética grave","incorrecta",{explicacion:"Grave es pH <7.0, HCO3 <10 o alteración del estado de alerta."}),
+      O("Estado hiperglucémico hiperosmolar","incorrecta",{explicacion:"Hay acidosis y cetosis importantes; la osmolaridad no supera 320."}),
+      O("Cetoacidosis diabética leve","incorrecta",{explicacion:"Leve es pH 7.25–7.30 y HCO3 15–18; aquí el pH es 7.14."})
+    ]},
+    {tipo:"tratamiento",pregunta:"¿Qué tratamiento indicas?",multiple:true,opciones:[
+      O("Solución salina 0.9% 15–20 mL/kg (1–1.5 L) en la primera hora","correcta",{omission_severity:C,dano:30,explicacion:"La reposición de volumen es el primer paso."}),
+      O("Insulina regular IV en infusión a 0.1 U/kg/h (con K ≥3.3 mEq/L)","correcta",{omission_severity:C,dano:25,explicacion:"Detiene la cetogénesis; se inicia tras confirmar el potasio."}),
+      O("Cloruro de potasio 20–30 mEq por litro de solución","correcta",{omission_severity:C,dano:25,explicacion:"Con K entre 3.3 y 5.2 se repone para evitar hipokalemia al dar insulina."}),
+      O("Bicarbonato de sodio IV","incorrecta",{explicacion:"Solo se considera con pH <6.9."}),
+      O("Insulina regular IV en bolo de 0.1 U/kg antes de iniciar soluciones, con K pendiente","peligrosa",{life_penalty:25,explicacion:"Parece agilizar, pero sin volumen ni potasio conocido la insulina puede precipitar hipokalemia y colapso."})
+    ]},
+    {tipo:"indicaciones",pregunta:"¿Qué indicaciones dejas?",multiple:true,opciones:[
+      O("Glucosa capilar cada hora","correcta",{omission_severity:"diferible",explicacion:"Guía la infusión de insulina."}),
+      O("Electrolitos y gasometría venosa cada 2–4 h","correcta",{omission_severity:C,dano:25,explicacion:"Vigila potasio y resolución de la acidosis."}),
+      O("Agregar glucosa al 5% cuando la glucosa baje a 200–250 mg/dL, sin suspender la insulina","correcta",{omission_severity:"diferible",explicacion:"Permite seguir con insulina hasta cerrar la brecha aniónica sin hipoglucemia."}),
+      O("Control estricto de ingresos y egresos","correcta",{omission_severity:"diferible",explicacion:"Evalúa la respuesta a la hidratación."}),
+      O("Suspender la infusión de insulina en cuanto la glucosa llegue a 250 mg/dL","peligrosa",{life_penalty:20,explicacion:"La insulina se mantiene hasta resolver la acidosis (pH >7.3, HCO3 ≥15, brecha ≤12) y se traslapa con insulina SC 1–2 h."})
+    ]},
+    {tipo:"destino",pregunta:"¿Cuál es el destino de la paciente?",multiple:false,opciones:[
+      O("Hospitalización en área de choque o terapia intermedia con infusión de insulina","correcta",{explicacion:"Requiere monitorización estrecha hasta la resolución."}),
+      O("Observación en urgencias 4–6 h y alta si cierra la brecha y tolera la vía oral","incorrecta",{explicacion:"La CAD moderada rara vez resuelve en ese tiempo y requiere hospitalización."}),
+      O("Alta con ajuste de insulina subcutánea","peligrosa",{fatal:true,explicacion:"Acidosis activa: alto riesgo de muerte fuera del hospital."})
+    ]}
+  ]
+},
+{
+  tema:"Apendicitis aguda",especialidad:"Cirugía General",
+  concept_id:"apendicitis_aguda_no_complicada",variant_id:"apendicitis_aguda_001",
+  diagnosis_label:"Apendicitis aguda no complicada",
+  etiqueta:"Dolor abdominal",edad:24,sexo:"Masculino",
+  motivo_consulta:"Dolor abdominal de 18 horas que inició en región periumbilical y migró a fosa iliaca derecha. Anorexia, náusea y un vómito.",
+  signos_vitales:"TA 122/76 mmHg · FC 96 lpm · FR 18 rpm · Temp 38.2 °C · SatO2 98%",
+  hallazgos:"Dolor en punto de McBurney, rebote positivo y signo de Rovsing positivo. Peristalsis disminuida. Sin rigidez generalizada.",
+  nivel_triage:3,urgencia:50,
+  justificacion_triage:"Abdomen agudo quirúrgico probable, hemodinámicamente estable: urgente, pero puede esperar a que se estabilicen los críticos.",
+  discriminating_findings:["Signos vitales estables","Irritación peritoneal localizada, sin rigidez generalizada","Fiebre de bajo grado"],
+  por_que_no_superior:"Sin datos de sepsis, choque ni peritonitis generalizada.",
+  por_que_no_inferior:"Abdomen agudo quirúrgico: si se demora, progresa a perforación.",
+  fuente:"GPC IMSS/CENETEC de apendicitis aguda; escala de Alvarado",
+  desenlace_fatal:{tipo:"secuela",descripcion:"Perforación apendicular con peritonitis generalizada, absceso residual y reintervención."},
+  pasos:[
+    {tipo:"estudios",pregunta:"¿Qué estudios solicitas?",multiple:true,opciones:[
+      O("Biometría hemática","correcta",{omission_severity:"diferible",resultado:"Leucocitos 15,800/µL con 86% de neutrófilos.",explicacion:"Leucocitosis con desviación a la izquierda suma puntos en la escala de Alvarado."}),
+      O("Proteína C reactiva","aceptable",{resultado:"PCR 64 mg/L.",explicacion:"Apoya el proceso inflamatorio."}),
+      O("Examen general de orina","aceptable",{resultado:"Sin leucocituria ni hematuria.",explicacion:"Ayuda a descartar urolitiasis o infección urinaria."}),
+      O("Ultrasonido o TAC de abdomen","aceptable",{resultado:"Apéndice de 11 mm con pared engrosada y cambios inflamatorios en la grasa periapendicular.",explicacion:"Con Alvarado ≥7 en un varón joven el diagnóstico es clínico; la imagen es opcional y no debe retrasar la cirugía."}),
+      O("Radiografía simple de abdomen","incorrecta",{resultado:"Patrón de gas inespecífico.",explicacion:"Bajo rendimiento diagnóstico para apendicitis."})
+    ]},
+    {tipo:"diagnostico",pregunta:"¿Cuál es tu diagnóstico?",multiple:false,opciones:[
+      O("Apendicitis aguda no complicada (Alvarado 10/10)","correcta",{explicacion:"Migración del dolor, anorexia, náusea, dolor en FID, rebote, fiebre, leucocitosis y neutrofilia."}),
+      O("Apendicitis aguda complicada con perforación","incorrecta",{explicacion:"No hay peritonitis generalizada, rigidez ni datos sistémicos de sepsis."}),
+      O("Urolitiasis derecha","incorrecta",{explicacion:"EGO sin hematuria y dolor con datos de irritación peritoneal."}),
+      O("Adenitis mesentérica","incorrecta",{explicacion:"Más frecuente en niños y sin irritación peritoneal tan franca."})
+    ]},
+    {tipo:"tratamiento",pregunta:"¿Qué tratamiento indicas?",multiple:true,opciones:[
+      O("Ayuno y soluciones IV (Hartmann)","correcta",{omission_severity:"diferible",explicacion:"Preparación prequirúrgica."}),
+      O("Antibiótico profiláctico preoperatorio (cefalosporina con o sin metronidazol)","correcta",{omission_severity:"diferible",explicacion:"Reduce infección del sitio quirúrgico."}),
+      O("Analgesia IV (paracetamol u opioide)","correcta",{omission_severity:"diferible",explicacion:"La analgesia no enmascara el diagnóstico ni retrasa la decisión quirúrgica."}),
+      O("Antibiótico IV como tratamiento definitivo, sin cirugía","aceptable",{explicacion:"Es una opción descrita en casos seleccionados, pero no es la conducta estándar en este paciente."}),
+      O("Enema evacuante o laxante","peligrosa",{life_penalty:20,explicacion:"Aumenta la presión intraluminal y el riesgo de perforación."})
+    ]},
+    {tipo:"indicaciones",pregunta:"¿Qué indicaciones dejas?",multiple:true,opciones:[
+      O("Interconsulta urgente a cirugía general","correcta",{omission_severity:C,dano:25,explicacion:"Es un abdomen agudo quirúrgico; sin cirujano no hay tratamiento definitivo."}),
+      O("Vigilar signos vitales y datos de perforación o sepsis","correcta",{omission_severity:"diferible",explicacion:"Detecta complicaciones mientras espera quirófano."}),
+      O("Consentimiento informado","correcta",{omission_severity:"diferible",explicacion:"Requisito antes del procedimiento."}),
+      O("Dieta blanda","incorrecta",{explicacion:"Debe estar en ayuno para cirugía."})
+    ]},
+    {tipo:"destino",pregunta:"¿Cuál es el destino del paciente?",multiple:false,opciones:[
+      O("Apendicectomía urgente (laparoscópica o abierta)","correcta",{explicacion:"Tratamiento de elección."}),
+      O("Observación 12–24 h con exploraciones seriadas antes de decidir cirugía","incorrecta",{explicacion:"Útil cuando el diagnóstico es dudoso; con Alvarado 10 solo retrasa la cirugía."}),
+      O("Alta con antibiótico VO y cita en 48 h","peligrosa",{life_penalty:25,explicacion:"Alto riesgo de perforación y peritonitis."})
+    ]}
+  ]
+},
+{
+  tema:"Esguince de tobillo",especialidad:"Traumatología y Ortopedia",
+  concept_id:"esguince_tobillo_lateral",variant_id:"esguince_tobillo_001",
+  diagnosis_label:"Esguince lateral de tobillo grado I–II",
+  etiqueta:"Torcedura de tobillo",edad:31,sexo:"Femenino",
+  motivo_consulta:"Se torció el tobillo derecho en inversión al bajar una escalera hace 3 horas. Dolor y aumento de volumen en la cara lateral.",
+  signos_vitales:"TA 118/72 mmHg · FC 78 lpm · FR 16 rpm · Temp 36.5 °C · SatO2 99%",
+  hallazgos:"Edema y equimosis leve anterior al maléolo lateral, dolor sobre el ligamento peroneoastragalino anterior. Sin dolor óseo en el borde posterior ni la punta de ambos maléolos, base del 5.º metatarsiano ni navicular. Camina 4 pasos con cojera. Pulsos y sensibilidad distales normales.",
+  nivel_triage:4,urgencia:15,
+  justificacion_triage:"Lesión musculoesquelética aislada y estable, sin compromiso neurovascular.",
+  discriminating_findings:["Signos vitales normales","Pulsos y sensibilidad distales conservados","Puede apoyar y dar 4 pasos"],
+  por_que_no_superior:"No hay deformidad, compromiso neurovascular ni dolor intenso que justifique amarillo.",
+  por_que_no_inferior:"Lesión aguda con dolor y edema que requiere valoración el mismo día.",
+  fuente:"Reglas de Ottawa para tobillo",
+  desenlace_fatal:{tipo:"secuela",descripcion:"Rigidez e inestabilidad crónica de tobillo por manejo inadecuado."},
+  pasos:[
+    {tipo:"estudios",pregunta:"¿Qué estudios solicitas?",multiple:true,opciones:[
+      O("Ninguno: reglas de Ottawa negativas","correcta",{omission_severity:"diferible",points_penalty_if_omitted:5,explicacion:"Sin dolor óseo en zonas clave y puede dar 4 pasos: no requiere radiografía."}),
+      O("Radiografía AP, lateral y mortaja de tobillo","incorrecta",{resultado:"Sin fracturas.",explicacion:"Con reglas de Ottawa negativas la radiografía no está indicada."}),
+      O("Ultrasonido de tobillo","incorrecta",{resultado:"Engrosamiento del ligamento peroneoastragalino anterior.",explicacion:"No cambia el manejo inicial."}),
+      O("Resonancia magnética","incorrecta",{resultado:"Esguince del ligamento peroneoastragalino anterior.",explicacion:"No indicada en la valoración de urgencias."})
+    ]},
+    {tipo:"diagnostico",pregunta:"¿Cuál es tu diagnóstico?",multiple:false,opciones:[
+      O("Esguince lateral de tobillo grado I–II","correcta",{explicacion:"Mecanismo de inversión y dolor sobre el ligamento peroneoastragalino anterior, con apoyo conservado."}),
+      O("Esguince lateral de tobillo grado III","incorrecta",{explicacion:"El grado III suele impedir el apoyo y dar inestabilidad franca."}),
+      O("Fractura de maléolo lateral","incorrecta",{explicacion:"Reglas de Ottawa negativas."})
+    ]},
+    {tipo:"tratamiento",pregunta:"¿Qué tratamiento indicas?",multiple:true,opciones:[
+      O("Paracetamol o AINE VO por pocos días","correcta",{omission_severity:"diferible",explicacion:"Control del dolor."}),
+      O("Vendaje funcional o tobillera semirrígida","correcta",{omission_severity:"diferible",explicacion:"Soporte que permite carga temprana."}),
+      O("Férula posterior por 10–14 días","aceptable",{explicacion:"Se usa en esguinces más graves; en grado I–II retrasa la movilización."}),
+      O("Inmovilización con yeso por 6 semanas","incorrecta",{explicacion:"Retrasa la recuperación y favorece rigidez."})
+    ]},
+    {tipo:"indicaciones",pregunta:"¿Qué indicaciones dejas?",multiple:true,opciones:[
+      O("Hielo, compresión y elevación las primeras 48–72 h","correcta",{omission_severity:"diferible",explicacion:"Reduce edema y dolor."}),
+      O("Apoyo según tolerancia y movilización temprana con ejercicios propioceptivos","correcta",{omission_severity:"diferible",explicacion:"Mejora la recuperación y reduce la inestabilidad crónica."}),
+      O("Explicar datos de alarma (dolor creciente, entumecimiento, frialdad del pie)","correcta",{omission_severity:"diferible",explicacion:"Seguridad del alta."}),
+      O("Reposo absoluto sin apoyo por 4 semanas","incorrecta",{explicacion:"La inmovilización prolongada empeora el resultado funcional."})
+    ]},
+    {tipo:"destino",pregunta:"¿Cuál es el destino de la paciente?",multiple:false,opciones:[
+      O("Alta con seguimiento en medicina familiar","correcta",{explicacion:"Lesión menor, manejo ambulatorio."}),
+      O("Alta con referencia ordinaria a traumatología","aceptable",{explicacion:"Innecesaria en un esguince no complicado, aunque no es dañina."}),
+      O("Hospitalización","incorrecta",{explicacion:"Sin indicación."})
+    ]}
+  ]
+}
+]};
+
+$('btnImport').addEventListener('click',()=>{
+  refreshTemario();
+  $('jsonInput').value=''; $('parsePreview').style.display='none'; $('promptSearch').value='';
+  renderPromptChips(); renderPromptResults(); fillDefaultTemaSelect();
+  $('importModal').classList.add('open');
+});
+$('btnImportCancel').addEventListener('click',()=>$('importModal').classList.remove('open'));
+$('importModal').addEventListener('click',e=>{ if(e.target.id==='importModal') $('importModal').classList.remove('open'); });
+$('btnSample').addEventListener('click',()=>{ $('jsonInput').value=JSON.stringify(SAMPLE,null,2); $('jsonInput').dispatchEvent(new Event('input')); });
+$('jsonInput').addEventListener('input',()=>{
+  const pv=$('parsePreview'), text=$('jsonInput').value.trim();
+  if(!text){ pv.style.display='none'; return; }
+  try{
+    const casos=parseCasosJSON(text);
+    const conManejo=casos.filter(c=>c.pasos.length).length;
+    const reconocidos=casos.filter(c=>matchTema(c.tema,c.especialidad)).length;
+    const sinTema=casos.length-reconocidos;
+    const conConcepto=casos.filter(c=>c.concept_id).length;
+    pv.style.cssText='display:block;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#4ade80;';
+    pv.innerHTML=`✅ ${casos.length} caso(s) · ${conManejo} con manejo completo · ${conConcepto} con concept_id`
+      +(TEMARIO.length?`<br>🗺️ ${reconocidos} reconocido(s) en tu temario${sinTema?` · <span style="color:var(--gold)">${sinTema} sin tema reconocido → van al tema de abajo</span>`:''}`:'');
+  }catch(e){
+    pv.style.cssText='display:block;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;';
+    pv.textContent='❌ '+e.message;
+  }
+});
+$('btnImportConfirm').addEventListener('click',()=>{
+  const text=$('jsonInput').value.trim();
+  if(!text){ showToast('Pega el JSON de casos','error'); return; }
+  try{
+    const casos=parseCasosJSON(text);
+    const def=temaById($('defaultTema').value);
+    casos.forEach(c=>{
+      const t=matchTema(c.tema,c.especialidad)||def;
+      if(t){ c.tema_id=t.id; c.tema=t.name; c.especialidad=t.especialidad; }
+    });
+    casosDB.casos.push(...casos); saveCasosDB();
+    casos.forEach(syncCasoToFirebase);
+    $('importModal').classList.remove('open'); renderHome();
+    showToast(`✅ ${casos.length} caso(s) agregados`,'success');
+  }catch(e){ showToast('Error: '+e.message,'error'); }
+});
+
+// ══════════════════════════════════════
+//  GUARDIA — estado
+// ══════════════════════════════════════
+let G=null;
+function stopTimer(){ if(G&&G.timer){ clearInterval(G.timer); G.timer=null; } }
+const LETRAS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function mkPaciente(c,i){
+  return {caso:JSON.parse(JSON.stringify(c)),letra:LETRAS[i]||String(i+1),vida:100,estado:'vivo',log:[],pts:0,max:0,results:[],
+    pasoIdx:0,done:false,started:false,paused:false,decayAcum:0,esperaTotal:0,timeLeft:null,
+    userRank:0,correctRank:0,triageOk:false,llegada:false,critico:false,
+    dxRevealed:cfg.modo==='aprendizaje'||!hasDxStep(c)};
+}
+function dispName(p){
+  const base=`Paciente ${p.letra}`;
+  return p.dxRevealed?`${base} · ${dxLabel(p.caso)}`:base;
+}
+function hurt(p,amount,motivo,fatal=false,silent=false){
+  if(p.estado!=='vivo') return 0;
+  const before=p.vida;
+  p.vida=fatal?0:Math.max(0,p.vida-amount);
+  const real=before-p.vida;
+  if(silent) p.decayAcum+=real;
+  else if(real>0||fatal) p.log.push({motivo,dano:Math.round(real),fatal});
+  if(p.vida<=0.001){ p.vida=0; p.estado=p.caso.desenlace_fatal.tipo; p.causa=motivo; }
+  return Math.round(real);
+}
+function flushDecay(p){
+  if(p.decayAcum>=0.5){
+    const lugares=Math.max(1,Math.round(p.decayAcum/(PENAL.esperaPorLugar[p.caso.nivel_triage]||1)));
+    p.log.push({motivo:`Paciente ${NIVEL[p.caso.nivel_triage].n.split(' ·')[0].toLowerCase()} que esperó ~${lugares} lugar(es) mientras atendías a pacientes menos graves`,dano:Math.round(p.decayAcum)});
+  }
+  p.decayAcum=0;
+}
+function addError(p,cat,extra={}){
+  G.errores.push({cat,letra:p.letra,caseId:p.caso.id,conceptId:conceptId(p.caso),variantId:p.caso.variant_id||p.caso.id,dx:dxLabel(p.caso),...extra});
+  if(cat==='omision_critica'||cat==='accion_peligrosa') p.critico=true;
+}
+
+$('btnStart').addEventListener('click',startGuardia);
+function startGuardia(){
+  const pool=getPool();
+  if(pool.length<3){ showToast('Necesitas al menos 3 casos en esta selección','error'); return; }
+  let n=cfg.nPac==='rand'?(Math.random()<.5?3:4):parseInt(cfg.nPac);
+  n=Math.min(n,pool.length);
+  const lleg=Math.max(0,Math.min(cfg.llegadas||0,pool.length-n));
+  const elegidos=pickCases(pool,n+lleg);
+  const iniciales=shuffle(elegidos.slice(0,n)).map((c,i)=>mkPaciente(c,i));
+  const reserve=elegidos.slice(n).map((c,i)=>mkPaciente(c,n+i));
+  const T=iniciales.reduce((a,p)=>a+p.caso.pasos.length,0);
+  const rango=[]; for(let i=2;i<=T-2;i++) rango.push(i);
+  const at=shuffle(rango).slice(0,reserve.length).sort((a,b)=>a-b);
+  while(at.length<reserve.length) at.push(Infinity);
+  G={id:uid(),inicio:Date.now(),modo:cfg.modo,pacientes:iniciales,order:[],all:[],queue:[],current:null,reserve,arrivalAt:at,stepsDone:0,timer:null,timeLeft:0,sel:new Set(),arr:null,errores:[]};
+  $('triageScreen').classList.add('show'); $('triageScreen').scrollTop=0;
+  renderTriage();
+}
+
+// ══════════════════════════════════════
+//  FASE 1 — TRIAGE
+// ══════════════════════════════════════
+function caseFieldsHTML(c){
+  return `<div class="patient-field"><b>Motivo de consulta</b>${esc(c.motivo_consulta)}</div>
+    ${c.signos_vitales?`<div class="patient-field"><b>Signos vitales</b>${esc(c.signos_vitales)}</div>`:''}
+    ${c.hallazgos?`<div class="patient-field"><b>Exploración</b>${esc(c.hallazgos)}</div>`:''}`;
+}
+function demoHTML(c){ return `${c.edad!==''?esc(c.edad)+' años · ':''}${esc(c.sexo)}`; }
+function findingsHTML(c){
+  const f=findings(c);
+  return f.length?`<div class="fb-sec"><b>Datos que definen su gravedad:</b><ul class="find-list">${f.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+}
+function whyHTML(c){
+  return `${c.justificacion_triage?`<div class="fb-sec">${esc(c.justificacion_triage)}</div>`:''}
+    ${c.por_que_no_superior?`<div class="fb-sec"><b>¿Por qué no más grave?</b> ${esc(c.por_que_no_superior)}</div>`:''}
+    ${c.por_que_no_inferior?`<div class="fb-sec"><b>¿Por qué no menos grave?</b> ${esc(c.por_que_no_inferior)}</div>`:''}
+    ${c.fuente?`<div class="fb-sec" style="color:var(--faint)">📚 ${esc(c.fuente)}</div>`:''}`;
+}
+
+function triageCardHTML(p,i,reveal){
+  const c=p.caso;
+  let note='';
+  if(reveal){
+    const nv=NIVEL[c.nivel_triage];
+    const tarde=p.userRank-p.correctRank;
+    note=`<div class="patient-correct-note">
+      ${p.dxRevealed?`<div style="font-weight:800;color:var(--text);margin-bottom:4px;">🩺 ${esc(dxLabel(c))}</div>`:''}
+      <span style="color:${nv.c};font-weight:800">● ${nv.n}</span><br>
+      ${p.triageOk?'✅ Bien ubicado en el lugar '+p.userRank+'.':`❌ Le correspondía el lugar <span class="cn-rank">${p.correctRank}</span>; lo pusiste en ${p.userRank}.`}
+      ${tarde>0&&PENAL.esperaPorLugar[c.nivel_triage]?`<div class="dmg-line">⏳ ${tarde} lugar(es) tarde: perderá hasta ${Math.min(PENAL.topeEspera,tarde*PENAL.esperaPorLugar[c.nivel_triage])}% de vida mientras esperas (−${PENAL.esperaPorLugar[c.nivel_triage]}% por lugar).</div>`:''}
+      ${findingsHTML(c)}
+      ${p.dxRevealed?whyHTML(c):'<div class="fb-sec" style="color:var(--faint)">🔒 El diagnóstico y la justificación completa se revelan cuando respondas el diagnóstico en el manejo.</div>'}
+    </div>`;
+  }
+  const titulo=G.modo==='aprendizaje'?`Paciente ${p.letra} · ${esc(dxLabel(c))}`:`Paciente ${p.letra}`;
+  return `<div class="patient-card ${reveal?'disabled '+(p.triageOk?'reveal-correct':'reveal-wrong'):''}" data-i="${i}">
+    ${reveal?`<div class="patient-rank-badge ${p.triageOk?'correct-badge':'wrong-badge'}">${p.userRank}</div>`:''}
+    <div class="patient-label">${titulo}</div>
+    <div class="patient-demo">${demoHTML(c)}</div>
+    ${caseFieldsHTML(c)}
+    ${note}
+  </div>`;
+}
+
+function renderTriage(){
+  stopTimer();
+  const P=G.pacientes;
+  $('tCount').textContent=`${P.length} pacientes`;
+  $('tInstr').style.display='block';
+  $('tInstr').innerHTML=G.modo==='aprendizaje'
+    ?'🎓 <b>Modo aprendizaje:</b> ves el diagnóstico de cada paciente. Tócalos en el orden en que los atenderías — primero el más urgente.'
+    :'🚑 <b>Guardia real:</b> llegan varios pacientes al mismo tiempo. Léelos con calma y tócalos en el orden en que los atenderías — primero el más urgente. Toca de nuevo una tarjeta para quitarla del orden.';
+  $('tBanner').style.display='none';
+  $('btnTConfirm').classList.remove('show');
+  $('btnToManejo').classList.remove('show');
+  $('btnTReset').style.display='none';
+  $('tGrid').innerHTML=P.map((p,i)=>triageCardHTML(p,i,false)).join('');
+  $('tGrid').querySelectorAll('.patient-card').forEach(card=>card.addEventListener('click',()=>tapTriage(parseInt(card.dataset.i))));
+  const t=$('tTimer'); t.style.display='block'; t.className='g-timer';
+  G.timeLeft=cfg.triageSec; t.textContent=fmt(G.timeLeft);
+  G.timer=setInterval(()=>{
+    G.timeLeft--; t.textContent=fmt(G.timeLeft);
+    if(G.timeLeft<=15) t.classList.add('warn');
+    if(G.timeLeft<=0){
+      stopTimer();
+      P.forEach((_,i)=>{ if(!G.order.includes(i)) G.order.push(i); });
+      showToast('⏰ Se acabó el tiempo de triage','error');
+      confirmTriage();
+    }
+  },1000);
+}
+function paintTriageOrder(){
+  $('tGrid').querySelectorAll('.patient-card').forEach(card=>{
+    const k=parseInt(card.dataset.i);
+    card.querySelector('.patient-rank-badge')?.remove();
+    const p=G.order.indexOf(k);
+    card.classList.toggle('tapped',p>-1);
+    if(p>-1){ const b=document.createElement('div'); b.className='patient-rank-badge'; b.textContent=p+1; card.appendChild(b); }
+  });
+  $('btnTConfirm').classList.toggle('show',G.order.length===G.pacientes.length);
+  $('btnTReset').style.display=G.order.length?'inline-flex':'none';
+}
+function tapTriage(i){
+  if(!G||G.all.length) return;
+  const pos=G.order.indexOf(i);
+  if(pos>-1) G.order.splice(pos,1); else G.order.push(i);
+  paintTriageOrder();
+}
+$('btnTReset').addEventListener('click',()=>{ G.order=[]; paintTriageOrder(); });
+$('btnTConfirm').addEventListener('click',()=>{ stopTimer(); confirmTriage(); });
+
+function confirmTriage(){
+  const P=G.pacientes;
+  const ordered=G.order.map(i=>P[i]);
+  const correct=[...P].sort((a,b)=>ukey(b.caso)-ukey(a.caso));
+  let okCount=0,inversiones=0;
+  ordered.forEach((p,i)=>{
+    p.userRank=i+1;
+    p.correctRank=correct.findIndex(x=>ukey(x.caso)===ukey(p.caso))+1;
+    p.triageOk=ukey(correct[i].caso)===ukey(p.caso);
+    p.max+=PENAL.puntos.triageOk;
+    if(p.triageOk){ okCount++; p.pts+=PENAL.puntos.triageOk; }
+    const adelantados=ordered.slice(0,i).filter(o=>ukey(o.caso)<ukey(p.caso));
+    if(adelantados.length){
+      inversiones+=adelantados.length;
+      p.pts+=PENAL.puntos.inversion*adelantados.length;
+    }
+    if(!p.triageOk) addError(p,'triage',{paso:'triage',elegida:`Lugar ${p.userRank}`,correcta:`Lugar ${p.correctRank} (${NIVEL[p.caso.nivel_triage].n})`});
+  });
+  G.all=ordered.slice(); G.queue=ordered.slice(); G.current=null;
+  $('tInstr').style.display='none';
+  $('btnTConfirm').classList.remove('show');
+  $('btnTReset').style.display='none';
+  $('tTimer').classList.remove('warn');
+  $('tGrid').innerHTML=ordered.map((p,i)=>triageCardHTML(p,i,true)).join('');
+  const n=P.length, b=$('tBanner');
+  b.style.display='block';
+  b.className='round-score-banner '+(okCount===n?'good':inversiones<=1?'mid':'bad');
+  b.innerHTML=okCount===n?`🎯 Triage perfecto: ${n}/${n} en su lugar`:`${okCount}/${n} en su lugar · ${inversiones} paciente(s) adelantado(s) indebidamente<br><span style="font-weight:500;font-size:12.5px">Los pacientes graves que dejaste atrás perderán vida mientras atiendes a los menos graves.</span>`;
+  $('btnToManejo').classList.add('show');
+  $('triageScreen').scrollTop=0;
+}
+$('btnToManejo').addEventListener('click',()=>{
+  $('triageScreen').classList.remove('show');
+  $('manejoScreen').classList.add('show');
+  nextPatient();
+});
+
+// ══════════════════════════════════════
+//  FASE 2 — MANEJO
+// ══════════════════════════════════════
+function nextPatient(){
+  stopTimer();
+  G.current=null;
+  if(!G.queue.length){
+    if(G.reserve.length){ showArrival(nextPatient); return; }
+    endGuardia(); return;
+  }
+  G.current=G.queue.shift();
+  showCurrent();
+}
+function proceed(fn){
+  if(G.reserve.length && G.arrivalAt.length && G.stepsDone>=G.arrivalAt[0]) showArrival(fn);
+  else fn();
+}
+function showCurrent(){
+  const p=G.current;
+  if(!p){ nextPatient(); return; }
+  if(p.paused){ p.paused=false; if(!p.done&&p.estado==='vivo') showToast(`▶️ Retomas a ${dispName(p)} en el paso ${p.pasoIdx+1}`); }
+  p.started=true;
+  flushDecay(p);
+  updateProgress();
+  renderPatient();
+  renderStep();
+  $('manejoScreen').scrollTop=0;
+  startTimer(p);
+}
+function updateProgress(){
+  const done=G.all.filter(p=>p.done).length, tot=G.all.length;
+  $('mProg').style.width=Math.round(done/Math.max(1,tot)*100)+'%';
+  $('mCount').textContent=`Atendidos ${done}/${tot}`;
+}
+function startTimer(p){
+  stopTimer();
+  const t=$('mTimer');
+  if(!(cfg.manejoSec>0)||p.done||p.estado!=='vivo'||!p.caso.pasos.length||p.timedOut){ t.style.display='none'; return; }
+  if(p.timeLeft==null) p.timeLeft=cfg.manejoSec;
+  t.style.display='block'; t.className='g-timer '+(p.timeLeft<=30?'warn':'calm'); t.textContent=fmt(p.timeLeft);
+  G.timer=setInterval(()=>{
+    p.timeLeft--; t.textContent=fmt(p.timeLeft);
+    if(p.timeLeft<=30) t.className='g-timer warn';
+    if(p.timeLeft<=0){
+      stopTimer(); p.timedOut=true; t.className='g-timer'; t.textContent='⏰ 0:00';
+      hurt(p,PENAL.vida.tiempo,'Retraso en el manejo: se acabó el tiempo'); p.pts+=PENAL.puntos.tiempo;
+      updateLife();
+      showToast(`⏰ Tiempo agotado: −${PENAL.vida.tiempo}% de vida`,'error');
+      if(p.estado!=='vivo'){ p.done=true; showFatal(p,()=>proceed(nextPatient)); }
+    }
+  },1000);
+}
+
+function renderPatient(){
+  const p=G.current, c=p.caso, nv=NIVEL[c.nivel_triage];
+  $('ptPanel').innerHTML=`<div class="panel">
+    <div class="pt-head">
+      <div style="min-width:0;">
+        <div class="patient-label">${esc(dispName(p))}${p.llegada?' <span class="tag t-new">llegó a media guardia</span>':''}</div>
+        <div class="patient-demo">${demoHTML(c)} · <span style="color:${nv.c};font-weight:700;">● ${nv.n}</span></div>
+      </div>
+      <div class="pt-life"><div class="pt-life-num" id="lifeNum"></div><div class="lifebar big"><i id="lifeFill"></i></div></div>
+    </div>
+    <details class="pt-case" open><summary>Caso clínico</summary>${caseFieldsHTML(c)}</details>
+    <div id="resultsBox"></div>
+    <div id="revealBox"></div>
+  </div>`;
+  updateLife(); renderResults(); renderReveal();
+}
+function renderReveal(){
+  const p=G.current, b=$('revealBox'); if(!b||!p) return;
+  if(!p.dxRevealed||G.modo==='aprendizaje'&&!p.dxStepDone){ b.innerHTML=''; return; }
+  const c=p.caso;
+  b.innerHTML=`<div class="reveal-box"><div class="rv-t">🔓 Diagnóstico y triage</div>
+    <b>${esc(dxLabel(c))}</b> · <span style="color:${NIVEL[c.nivel_triage].c};font-weight:700">${NIVEL[c.nivel_triage].n}</span>
+    ${findingsHTML(c)}${whyHTML(c)}</div>`;
+}
+function updateLife(){
+  const p=G.current; if(!p) return;
+  const f=$('lifeFill'), numEl=$('lifeNum');
+  if(f){ f.style.width=p.vida+'%'; f.style.background=lifeColor(p.vida); }
+  if(numEl){ numEl.textContent=p.estado==='muerte'?'💀':p.estado==='secuela'?'⚠️ 0%':V(p)+'%'; numEl.style.color=lifeColor(p.vida); }
+  renderWard();
+}
+function wardList(){
+  const finished=G.all.filter(p=>p.done&&p!==G.current&&!G.queue.includes(p));
+  return [...finished,...(G.current?[G.current]:[]),...G.queue];
+}
+function renderWard(){
+  $('ward').innerHTML=wardList().map(p=>{
+    const st=p.estado==='muerte'?'💀':p.estado==='secuela'?'⚠️':p===G.current?'🩺 '+V(p)+'%':p.done?CAT_ICO[outcomeCat(p)]:(p.started?'⏸️ ':'⏳ ')+V(p)+'%';
+    return `<div class="ward-chip ${p===G.current?'current':''} ${p.estado!=='vivo'?'dead':''} ${p.done&&p!==G.current?'finished':''}">
+    <div class="wc-top"><span>${esc(dispName(p))}</span><span>${st}</span></div>
+    <div class="lifebar"><i style="width:${p.vida}%;background:${lifeColor(p.vida)}"></i></div>
+  </div>`; }).join('');
+}
+function renderResults(){
+  const p=G.current, b=$('resultsBox'); if(!b||!p) return;
+  if(!p.results.length){ b.innerHTML=''; return; }
+  b.innerHTML=`<div class="res-box"><div class="res-title">🧪 Resultados</div>${p.results.map(r=>`<div class="res-item ${r.pedido?'':'no-pedido'}"><b>${esc(r.estudio)}</b>${r.pedido?'':'<span class="tag t-omit">no lo pediste</span>'}<div>${esc(r.resultado)}</div></div>`).join('')}</div>`;
+}
+
+function nextBtnHTML(label){ return `<div class="g-actions"><button class="btn-next-round show" id="btnStepNext">${label}</button></div>`; }
+function lastLabel(){ return (G.queue.length||G.reserve.length)?'Siguiente paciente →':'Ver resultados →'; }
+
+function renderStep(){
+  const p=G.current, box=$('stepBox'), pasos=p.caso.pasos;
+  if(p.estado!=='vivo'){
+    box.innerHTML=`<div class="pt-done"><div class="big">${p.estado==='muerte'?'💀':'⚠️'}</div><div style="font-weight:700;">${p.estado==='muerte'?'Este paciente falleció mientras esperaba.':'Este paciente quedó con secuelas mientras esperaba.'}</div><div style="font-size:12.5px;color:var(--muted);margin-top:6px;">${esc(p.caso.desenlace_fatal.descripcion)}</div></div>${nextBtnHTML(lastLabel())}`;
+    p.dxRevealed=true; renderPatient();
+    $('btnStepNext').addEventListener('click',()=>{ p.done=true; nextPatient(); }); return;
+  }
+  if(!pasos.length){
+    box.innerHTML=`<div class="pt-done"><div class="big">📋</div><div style="color:var(--muted);">Este caso solo tiene triage (no trae pasos de manejo).</div></div>${nextBtnHTML(lastLabel())}`;
+    $('btnStepNext').addEventListener('click',()=>{ p.done=true; nextPatient(); }); return;
+  }
+  if(p.pasoIdx>=pasos.length){
+    stopTimer(); $('mTimer').style.display='none';
+    p.done=true; updateProgress(); renderWard();
+    const o=outcome(p);
+    box.innerHTML=`<div class="pt-done"><div class="big">${o.ico}</div><div style="font-weight:800;font-size:15px;color:${o.c};">${o.t}</div><div style="font-size:12.5px;color:var(--muted);margin-top:6px;">Manejo terminado · vida ${V(p)}% · ${p.pts} pts</div></div>${nextBtnHTML(lastLabel())}`;
+    $('btnStepNext').addEventListener('click',nextPatient); return;
+  }
+  const paso=pasos[p.pasoIdx];
+  G.sel=new Set();
+  const order=shuffle(paso.opciones.map((_,i)=>i));
+  G.shownOrder=order;
+  box.innerHTML=`<div class="step-head"><span class="step-tipo">${TIPO_LABEL[paso.tipo]||'🩺 Decisión'}</span><span class="step-n">Paso ${p.pasoIdx+1}/${pasos.length}</span></div>
+    <div class="step-q">${esc(paso.pregunta)}</div>
+    <div class="step-hint">${paso.multiple?'Selecciona todas las que apliquen (puede ser ninguna)':'Elige una opción'}</div>
+    <div id="optList">${order.map(i=>`<div class="opt ${paso.multiple?'':'radio'}" data-o="${i}"><div class="box"></div><div class="opt-body"><div>${esc(paso.opciones[i].texto)}</div></div></div>`).join('')}</div>
+    <div id="stepFb"></div>
+    <div class="g-actions" id="stepActions"><button class="btn-confirm show" id="btnStepConfirm">Confirmar</button></div>`;
+  box.querySelectorAll('.opt').forEach(el=>el.addEventListener('click',()=>{
+    if(el.classList.contains('locked')) return;
+    const i=parseInt(el.dataset.o);
+    if(paso.multiple){ G.sel.has(i)?G.sel.delete(i):G.sel.add(i); }
+    else G.sel=new Set([i]);
+    box.querySelectorAll('.opt').forEach(x=>{ const k=parseInt(x.dataset.o); x.classList.toggle('sel',G.sel.has(k)); x.querySelector('.box').textContent=G.sel.has(k)?'✓':''; });
+  }));
+  $('btnStepConfirm').addEventListener('click',()=>{
+    if(!paso.multiple&&!G.sel.size){ showToast('Elige una opción','error'); return; }
+    gradeStep(paso);
+  });
+}
+
+// Deterioro: solo pierde vida quien espera detrás de alguien MENOS grave
+function decayWaiting(){
+  const cur=G.current; if(!cur) return;
+  G.queue.forEach(p=>{
+    if(p.estado!=='vivo'||p.done) return;
+    if(ukey(p.caso)<=ukey(cur.caso)) return;
+    const porLugar=PENAL.esperaPorLugar[p.caso.nivel_triage]||0;
+    if(!porLugar) return;
+    const d=Math.min(porLugar/PENAL.pasosPorLugar, PENAL.topeEspera-p.esperaTotal);
+    if(d<=0) return;
+    p.esperaTotal+=d;
+    hurt(p,d,'Espera peligrosa',false,true);
+    if(p.estado!=='vivo'){
+      flushDecay(p);
+      showToast(`${p.estado==='muerte'?'💀':'⚠️'} ${dispName(p)} ${p.estado==='muerte'?'falleció':'quedó con secuelas'} mientras esperaba`,'error');
+    }
+  });
+}
+
+function gradeStep(paso){
+  const p=G.current, P=PENAL.puntos, cat=STEP_CAT[paso.tipo]||'disposicion';
+  let pts=0;
+  const correctas=paso.opciones.filter(o=>o.valor==='correcta').length;
+  const max=paso.multiple?correctas*P.correcta:(correctas?P.correcta:0);
+  const fb=[]; let vidaTotal=0;
+  const shown=G.shownOrder.map(i=>paso.opciones[i].texto);
+  const elegidas=[...G.sel].map(i=>paso.opciones[i].texto);
+  const correctTxt=paso.opciones.filter(o=>o.valor==='correcta').map(o=>o.texto);
+  const base={paso:paso.tipo,pregunta:paso.pregunta,opciones:shown,elegidas,correctas:correctTxt};
+
+  paso.opciones.forEach((o,i)=>{
+    const s=G.sel.has(i);
+    if(s){
+      if(o.valor==='correcta'){ pts+=P.correcta; return; }
+      if(o.valor==='aceptable'){
+        pts+=P.aceptable;
+        fb.push({t:`Subóptima: ${o.texto}`,pts:P.aceptable,vida:0});
+        addError(p,cat,{...base,texto:o.texto,suboptima:true});
+        return;
+      }
+      if(o.valor==='incorrecta'){
+        const esEst=paso.tipo==='estudios';
+        const ptsI=esEst?P.estudioInnecesario:P.incorrecta;
+        const vida=o.life_penalty!=null?o.life_penalty:((esEst||paso.tipo==='diagnostico')?0:Math.min(o.dano??10,PENAL.vida.incorrectaMax));
+        pts+=ptsI;
+        const r=vida?hurt(p,vida,`Elegiste: ${o.texto}`,o.fatal):0; vidaTotal+=r;
+        fb.push({t:`${esEst?'Estudio innecesario':'Incorrecta'}: ${o.texto}`,pts:ptsI,vida:r});
+        addError(p,cat,{...base,texto:o.texto});
+        return;
+      }
+      if(o.valor==='peligrosa'){
+        const vida=o.life_penalty!=null?o.life_penalty:clamp(o.dano??PENAL.vida.peligrosaDefault,...PENAL.vida.peligrosa);
+        pts+=P.peligrosa;
+        const r=hurt(p,vida,`☠ Acción peligrosa: ${o.texto}`,o.fatal); vidaTotal+=r;
+        fb.push({t:`☠ Peligrosa: ${o.texto}`,pts:P.peligrosa,vida:r,fatal:o.fatal});
+        addError(p,'accion_peligrosa',{...base,texto:o.texto});
+        return;
+      }
+    } else if(o.valor==='correcta'&&paso.multiple){
+      const sev=omisionSev(o);
+      if(sev==='critica'){
+        const vida=o.life_penalty_if_omitted!=null?o.life_penalty_if_omitted:clamp(o.dano??PENAL.vida.omisionCriticaDefault,...PENAL.vida.omisionCritica);
+        pts+=P.omisionCritica;
+        const r=hurt(p,vida,`Omisión crítica: ${o.texto}`); vidaTotal+=r;
+        fb.push({t:`Omisión crítica: ${o.texto}`,pts:P.omisionCritica,vida:r});
+        addError(p,'omision_critica',{...base,texto:o.texto});
+      } else if(sev==='diferible'){
+        const pp=-(o.points_penalty_if_omitted??Math.abs(P.omisionDiferible));
+        const vida=o.life_penalty_if_omitted||0;
+        pts+=pp;
+        const r=vida?hurt(p,vida,`Omisión: ${o.texto}`):0; vidaTotal+=r;
+        fb.push({t:`Omisión importante (diferible): ${o.texto}`,pts:pp,vida:r});
+        addError(p,'omision_diferible',{...base,texto:o.texto});
+      }
+    }
+  });
+  p.pts+=pts; p.max+=max;
+
+  if(paso.tipo==='estudios'){
+    paso.opciones.forEach((o,i)=>{
+      if(!o.resultado) return;
+      if(G.sel.has(i)) p.results.push({estudio:o.texto,resultado:o.resultado,pedido:true});
+      else if(o.valor==='correcta') p.results.push({estudio:o.texto,resultado:o.resultado,pedido:false});
+    });
+    renderResults();
+  }
+
+  $('optList').querySelectorAll('.opt').forEach(el=>{
+    const i=parseInt(el.dataset.o), o=paso.opciones[i], s=G.sel.has(i);
+    el.classList.add('locked'); el.classList.remove('sel');
+    if(s) el.classList.add(o.valor==='correcta'||o.valor==='aceptable'?'ok':'bad');
+    else if(o.valor==='correcta') el.classList.add(paso.multiple?'missed':'ok');
+    else el.classList.add('dim');
+    el.querySelector('.box').textContent=s?'✓':'';
+    const body=el.querySelector('.opt-body');
+    const sevTag=o.valor==='correcta'&&paso.multiple&&!s?`<span class="tag t-omit">faltó · ${omisionSev(o)==='critica'?'crítica':omisionSev(o)==='diferible'?'diferible':'menor'}</span>`:'';
+    body.firstElementChild.innerHTML=`${esc(o.texto)}<span class="tag t-${o.valor}">${TAG[o.valor]}</span>${sevTag}`;
+    if(s&&o.resultado&&paso.tipo==='estudios') body.insertAdjacentHTML('beforeend',`<div class="opt-res">↳ ${esc(o.resultado)}</div>`);
+    if(o.explicacion) body.insertAdjacentHTML('beforeend',`<div class="opt-exp">${esc(o.explicacion)}</div>`);
+  });
+
+  if(paso.tipo==='diagnostico'){ p.dxStepDone=true; if(!p.dxRevealed){ p.dxRevealed=true; } }
+
+  G.stepsDone++;
+  decayWaiting();
+
+  const cls=pts>=max&&!vidaTotal?'good':vidaTotal>=20||pts<0?'bad':'mid';
+  $('stepFb').innerHTML=`<div class="step-fb ${cls}">${pts>=0?'+':''}${pts} pts · ${vidaTotal?`−${vidaTotal}% de vida`:'sin daño al paciente'}${fb.length?`<ul>${fb.map(l=>`<li>${esc(l.t)} <span style="opacity:.8">(${l.pts} pts${l.vida?`, −${l.vida}% vida`:''}${l.fatal?', fatal':''})</span></li>`).join('')}</ul>`:''}</div>`;
+  if(paso.tipo==='diagnostico'){
+    // actualiza encabezado con el diagnóstico ya revelado, conservando el paso en pantalla
+    const lbl=document.querySelector('#ptPanel .patient-label');
+    if(lbl) lbl.innerHTML=esc(dispName(p))+(p.llegada?' <span class="tag t-new">llegó a media guardia</span>':'');
+    renderReveal();
+  }
+  updateLife();
+
+  const dead=p.estado!=='vivo';
+  if(dead) stopTimer();
+  const label=dead?'Ver desenlace':(p.pasoIdx+1<p.caso.pasos.length?'Siguiente paso →':'Terminar con este paciente →');
+  $('stepActions').innerHTML=`<button class="btn-next-round show" id="btnStepNext">${label}</button>`;
+  $('btnStepNext').addEventListener('click',()=>{
+    if(dead){ p.done=true; p.dxRevealed=true; showFatal(p,()=>proceed(nextPatient)); return; }
+    p.pasoIdx++;
+    proceed(()=>{ renderStep(); updateProgress(); $('stepBox').scrollIntoView({behavior:'smooth',block:'start'}); startTimer(G.current); });
+  });
+}
+
+function showFatal(p,cb){
+  stopTimer();
+  p.dxRevealed=true;
+  const muerte=p.estado==='muerte';
+  $('fIco').textContent=muerte?'💀':'⚠️';
+  $('fTitle').textContent=muerte?`${dispName(p)}: el paciente falleció`:`${dispName(p)}: quedó con secuelas`;
+  $('fDesc').textContent=p.caso.desenlace_fatal.descripcion||'';
+  $('fCause').textContent=p.causa?'Error determinante — '+p.causa:'';
+  $('fatalOverlay').classList.add('open');
+  $('btnFatalOk').onclick=()=>{ $('fatalOverlay').classList.remove('open'); cb&&cb(); };
+}
+
+function outcome(p){
+  if(p.estado==='muerte') return {ico:'💀',t:'Falleció',c:'#f87171'};
+  if(p.estado==='secuela') return {ico:'⚠️',t:'Quedó con secuelas',c:'#fb923c'};
+  if(p.vida>=70) return {ico:'💚',t:'Buena evolución',c:'#4ade80'};
+  if(p.vida>=40) return {ico:'🟡',t:'Evolución tórpida',c:'var(--gold)'};
+  return {ico:'🔴',t:'Grave, pero vivo',c:'#f87171'};
+}
+
+// ══════════════════════════════════════
+//  LLEGADA DE PACIENTE A MEDIA GUARDIA
+// ══════════════════════════════════════
+function showArrival(cont){
+  stopTimer();
+  const np=G.reserve.shift(); G.arrivalAt.shift();
+  np.llegada=true; G.all.push(np);
+  const cur=G.current&&!G.current.done&&G.current.estado==='vivo'?G.current:null;
+  const active=[...(cur?[cur]:[]),...G.queue.filter(p=>p.estado==='vivo'&&!p.done)];
+  G.arr={np,cur,active,cont,order:[]};
+  renderArrivalAlert();
+  $('arrivalOverlay').classList.add('open');
+  $('arrivalBox').scrollTop=0;
+}
+function arrRowHTML(p,extra=''){
+  const nv=NIVEL[p.caso.nivel_triage], A=G.arr;
+  const known=p!==A.np;
+  const st=p===A.cur?`🩺 En atención · paso ${p.pasoIdx+1}/${p.caso.pasos.length||1}`:p===A.np?'🚑 Recién llegado':(p.started?'⏸️ En pausa':'⏳ En espera');
+  return `<div class="arr-row ${extra}" data-ap="${G.all.indexOf(p)}">
+    ${extra.includes('tap')?`<div class="ar-rank empty">·</div>`:''}
+    ${known?`<span class="nivel-dot" style="background:${nv.c}"></span>`:'<span class="tag t-new" style="margin:0">nuevo</span>'}
+    <div class="ar-info"><b>${esc(dispName(p))}</b><span>${st} · ${demoHTML(p.caso)}</span></div>
+    <div class="ar-life" style="color:${lifeColor(p.vida)}">${V(p)}%</div>
+  </div>`;
+}
+function renderArrivalAlert(){
+  const A=G.arr, c=A.np.caso;
+  const solo=!A.active.length;
+  $('arrivalBox').innerHTML=`<div class="arr-alert"><span class="siren">🚨</span> LLEGA UN PACIENTE NUEVO</div>
+    <div class="patient-card disabled" style="cursor:default;">
+      <div class="patient-label">${esc(dispName(A.np))}</div>
+      <div class="patient-demo">${demoHTML(c)}</div>
+      ${caseFieldsHTML(c)}
+    </div>
+    ${solo?'':`<div class="arr-sub">Tu guardia en este momento</div>${A.active.map(p=>arrRowHTML(p)).join('')}`}
+    <div class="arr-btns" style="${solo?'grid-template-columns:1fr':''}">
+      <button class="btn-primary" id="btnArrNow">🚨 Atender ahora</button>
+      ${solo?'':'<button class="btn-secondary" id="btnArrRe">🔄 Revalorar triage</button>'}
+    </div>
+    ${solo?'':`<div style="font-size:11.5px;color:var(--faint);margin-top:10px;line-height:1.5;">Atender ahora pausa ${A.cur?`a <b>${esc(dispName(A.cur))}</b> en el paso donde vas`:'tu lista de espera'}. Revalorar te deja acomodar a todos de nuevo.</div>`}`;
+  $('btnArrNow').addEventListener('click',()=>resolveArrival([A.np,...A.active]));
+  if(!solo) $('btnArrRe').addEventListener('click',renderArrivalReorder);
+}
+function renderArrivalReorder(){
+  const A=G.arr; A.order=[];
+  const items=[...A.active,A.np];
+  $('arrivalBox').innerHTML=`<div class="arr-alert"><span class="siren">🔄</span> REVALORA EL TRIAGE</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.5;">Toca a los pacientes en el orden en que los vas a atender desde ahora. Toca de nuevo para quitar.</div>
+    <div id="arrList">${items.map(p=>arrRowHTML(p,'tap')).join('')}</div>
+    <details style="margin-top:8px;"><summary style="font-size:12px;color:var(--muted);cursor:pointer;font-weight:700;">Ver de nuevo el caso del paciente nuevo</summary><div style="margin-top:8px;">${caseFieldsHTML(A.np.caso)}</div></details>
+    <div class="g-actions" style="margin-top:14px;">
+      <button class="btn-secondary" id="btnArrBack">← Volver</button>
+      <button class="btn-confirm" id="btnArrConfirm">✅ Confirmar orden</button>
+    </div>`;
+  const paint=()=>{
+    $('arrList').querySelectorAll('.arr-row').forEach(r=>{
+      const p=G.all[parseInt(r.dataset.ap)], k=A.order.indexOf(p);
+      r.classList.toggle('tapped',k>-1);
+      const rk=r.querySelector('.ar-rank'); rk.textContent=k>-1?k+1:'·'; rk.classList.toggle('empty',k<0);
+    });
+    $('btnArrConfirm').classList.toggle('show',A.order.length===items.length);
+  };
+  $('arrList').querySelectorAll('.arr-row').forEach(r=>r.addEventListener('click',()=>{
+    const p=G.all[parseInt(r.dataset.ap)], k=A.order.indexOf(p);
+    if(k>-1) A.order.splice(k,1); else A.order.push(p);
+    paint();
+  }));
+  $('btnArrBack').addEventListener('click',renderArrivalAlert);
+  $('btnArrConfirm').addEventListener('click',()=>resolveArrival([...A.order]));
+}
+function resolveArrival(next){
+  const A=G.arr, np=A.np;
+  const prevRank=new Map(A.active.map((p,i)=>[p,i]));
+  const lines=[]; let npBad=false;
+  if(A.active.length){
+    for(let i=0;i<next.length;i++) for(let j=i+1;j<next.length;j++){
+      const a=next[i], b=next[j];
+      if(ukey(a.caso)>=ukey(b.caso)) continue;
+      const nueva=a===np||b===np||(prevRank.has(a)&&prevRank.has(b)&&prevRank.get(b)<prevRank.get(a));
+      if(!nueva) continue;
+      if(a===np||b===np) npBad=true;
+      b.pts+=PENAL.puntos.inversion;
+      addError(b,'triage',{paso:'triage_llegada',elegida:`Después de ${dispName(a)}`,correcta:`Antes de ${dispName(a)}`});
+      const pl=PENAL.esperaPorLugar[b.caso.nivel_triage];
+      lines.push(`<b>${esc(dispName(b))}</b> queda detrás de <b>${esc(dispName(a))}</b>, que es menos grave (${PENAL.puntos.inversion} pts${pl?`; perderá vida mientras espera, −${pl}% por lugar`:''})`);
+    }
+    np.max+=PENAL.puntos.triageOk;
+    if(!npBad){ np.triageOk=true; np.pts+=PENAL.puntos.triageOk; }
+  } else np.triageOk=true;
+  const sorted=[...next].sort((a,b)=>ukey(b.caso)-ukey(a.caso));
+  np.userRank=next.indexOf(np)+1;
+  np.correctRank=sorted.findIndex(x=>ukey(x.caso)===ukey(np.caso))+1;
+
+  const nv=NIVEL[np.caso.nivel_triage];
+  const good=!lines.length;
+  $('arrivalBox').innerHTML=`<div class="arr-alert" style="${good?'background:rgba(34,197,94,.15);color:#4ade80;':''}">${good?'✅ BUENA DECISIÓN':'❌ HAY PACIENTES GRAVES ESPERANDO DETRÁS DE OTROS MENOS GRAVES'}</div>
+    <div class="patient-field"><b>${esc(dispName(np))}</b><span style="color:${nv.c};font-weight:800">● ${nv.n}</span></div>
+    ${findingsHTML(np.caso)}
+    <div class="arr-sub">Tu orden</div>
+    ${next.map((p,i)=>`<div class="arr-row"><div class="ar-rank">${i+1}</div><span class="nivel-dot" style="background:${NIVEL[p.caso.nivel_triage].c}"></span><div class="ar-info"><b>${esc(dispName(p))}</b><span>${NIVEL[p.caso.nivel_triage].n}</span></div><div class="ar-life" style="color:${lifeColor(p.vida)}">${p.estado==='vivo'?V(p)+'%':'💀'}</div></div>`).join('')}
+    ${lines.length?`<div class="step-fb bad" style="margin-top:10px;">Penalización<ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul></div>`:''}
+    <div class="g-actions" style="margin-top:14px;"><button class="btn-next-round show" id="btnArrGo">Continuar →</button></div>`;
+  $('btnArrGo').addEventListener('click',()=>{
+    $('arrivalOverlay').classList.remove('open');
+    applyArrivalOrder(next);
+  });
+}
+function applyArrivalOrder(next){
+  const A=G.arr; G.arr=null;
+  const rest=G.queue.filter(p=>!A.active.includes(p));
+  const alive=next.filter(p=>p.estado==='vivo');
+  const deadNow=next.filter(p=>p.estado!=='vivo');
+  if(A.cur){
+    G.current=alive[0];
+    G.queue=[...alive.slice(1),...deadNow,...rest];
+    if(G.current===A.cur) A.cont();
+    else { A.cur.paused=true; showCurrent(); }
+  } else {
+    G.queue=[...alive,...deadNow,...rest];
+    A.cont();
+  }
+}
+
+// ══════════════════════════════════════
+//  RESULTADOS, DOMINIO Y ERRORES
+// ══════════════════════════════════════
+function esAcierto(p){ return p.triageOk&&!p.critico&&p.estado==='vivo'&&p.vida>=70; }
+function recordStats(){
+  const dia=hoy();
+  G.all.forEach(p=>{
+    const id=p.caso.id;
+    if(!casosDB.casos.some(c=>c.id===id)) return;
+    // por caso (cobertura de temas)
+    const s=caseStats[id]||{n:0,buenas:0,fatales:0,racha:0};
+    const cat=outcomeCat(p);
+    s.n=(s.n||0)+1;
+    if(cat==='buena'){ s.buenas=(s.buenas||0)+1; s.racha=(s.racha||0)+1; } else s.racha=0;
+    if(cat==='fatal') s.fatales=(s.fatales||0)+1;
+    s.ultimo=cat; s.vidaUlt=Math.round(p.vida); s.fecha=Date.now();
+    caseStats[id]=s;
+    // por concepto (dominio en días distintos)
+    const cid=conceptId(p.caso);
+    const c=conceptStats[cid]||{dias:[],intentos:0,fallos:0,tipos:{},fase:0};
+    const ok=esAcierto(p);
+    c.intentos=(c.intentos||0)+1;
+    c.dias=c.dias||[];
+    if(ok){
+      if(!c.dias.includes(dia)) c.dias.push(dia);
+      c.ultimo='acierto';
+      c.fase=Math.max(1,c.dias.length); // tras fallar y luego acertar queda en fase ≥1, no 0
+    } else {
+      c.fallos=(c.fallos||0)+1; c.ultimo='fallo'; c.fase=Math.min(c.fase||0,Math.max(0,c.dias.length-1));
+    }
+    c.tipos=c.tipos||{};
+    G.errores.filter(e=>e.caseId===id&&!e.suboptima).forEach(e=>{ c.tipos[e.cat]=(c.tipos[e.cat]||0)+1; });
+    c.dominado=c.dias.length>=PENAL.dominioDias&&c.ultimo==='acierto';
+    c.fecha=Date.now(); c.lastVariant=p.caso.variant_id||p.caso.id;
+    conceptStats[cid]=c;
+    p.acierto=ok; p.concepto=c;
+  });
+  saveStats(); saveConcepts();
+  syncMisc('guardia_case_stats',caseStats);
+  syncMisc('guardia_concept_stats',conceptStats);
+  // registro detallado de errores (base para exportar a NotebookLM)
+  const log=loadJSON(ERRORES_KEY,[]);
+  G.errores.forEach(e=>log.push({...e,session_id:G.id,fecha:new Date().toISOString(),modo:G.modo}));
+  localStorage.setItem(ERRORES_KEY,JSON.stringify(log.slice(-400)));
+}
+function errorSummaryHTML(){
+  const errs=G.errores.filter(e=>!e.suboptima), sub=G.errores.length-errs.length;
+  if(!errs.length&&!sub) return '<div class="err-sum" style="background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.25);">🎯 Sin errores en esta guardia.</div>';
+  const cnt={}; errs.forEach(e=>cnt[e.cat]=(cnt[e.cat]||0)+1);
+  const orden=['omision_critica','accion_peligrosa','triage','diagnostico','estudios','tratamiento','indicaciones','disposicion','omision_diferible'];
+  const parts=orden.filter(k=>cnt[k]).map(k=>`<b>${cnt[k]}</b> en ${CAT_LABEL[k]}`);
+  return `<div class="err-sum">📋 <b>Errores por tipo:</b> ${parts.join(' · ')||'ninguno'}${sub?`<br>≈ ${sub} decisión(es) aceptable(s) pero subóptima(s)`:''}</div>`;
+}
+function endGuardia(){
+  stopTimer();
+  $('manejoScreen').classList.remove('show'); $('triageScreen').classList.remove('show');
+  let total=0,max=0,muertes=0,secuelas=0;
+  G.all.forEach(p=>{
+    flushDecay(p);
+    p.dxRevealed=true;
+    max+=p.max+PENAL.puntos.buenaEvol;
+    if(p.estado==='muerte'){ p.pts+=PENAL.puntos.muerte; muertes++; }
+    else if(p.estado==='secuela'){ p.pts+=PENAL.puntos.secuela; secuelas++; }
+    else if(p.vida>=70) p.pts+=PENAL.puntos.buenaEvol;
+    total+=p.pts;
+  });
+  const triageOk=G.all.filter(p=>p.triageOk).length;
+  const pct=max>0?Math.max(0,Math.round(total/max*100)):0;
+  recordStats();
+  const hist=loadHistorial();
+  const cnt={}; G.errores.filter(e=>!e.suboptima).forEach(e=>cnt[e.cat]=(cnt[e.cat]||0)+1);
+  hist.push({id:G.id,v:3,date:Date.now(),modo:G.modo,pacientes:G.all.length,pct,total,max,muertes,secuelas,triageOk,origen:cfg.origen,errores:cnt});
+  saveHistorial(hist); syncMisc('guardia_historial',hist);
+
+  $('resScore').textContent=pct+'%';
+  $('resScore').style.color=pct>=70?'#4ade80':pct>=40?'var(--gold)':'#f87171';
+  $('resTitle').innerHTML=`${Math.max(0,total)}/${max} puntos · triage ${triageOk}/${G.all.length} bien ubicados${G.modo==='aprendizaje'?' · 🎓 modo aprendizaje':''}<br>${muertes?`💀 ${muertes} muerte(s) `:''}${secuelas?`⚠️ ${secuelas} con secuelas `:''}${!muertes&&!secuelas?'Todos tus pacientes salieron vivos y sin secuelas':''}${errorSummaryHTML()}`;
+  $('resList').innerHTML=G.all.map(p=>{
+    const o=outcome(p), c=p.concepto;
+    const dom=c?(c.dominado?'✅ concepto dominado':p.acierto?`🧠 acierto registrado (${c.dias.length}/${PENAL.dominioDias} días)`:`🔁 volverá a salir pronto (${c.dias.length}/${PENAL.dominioDias} días)`):'';
+    const perr=G.errores.filter(e=>e.caseId===p.caso.id&&e.letra===p.letra);
+    return `<details class="pr-item"><summary>
+      <span style="font-size:20px;">${o.ico}</span>
+      <div class="pr-name">${esc(dispName(p))}${p.llegada?' <span class="tag t-new">llegó después</span>':''}<span>${o.t} · vida ${V(p)}% · lugar ${p.userRank} (correcto: ${p.correctRank})${dom?' · '+dom:''}</span></div>
+      <div style="font-weight:800;color:${p.pts>=0?'#4ade80':'#f87171'};">${p.pts>=0?'+':''}${p.pts}</div>
+    </summary>
+    <div class="pr-log">
+      ${p.log.length?`<b style="color:var(--text)">Pérdida de vida</b><ul>${p.log.map(l=>`<li>${esc(l.motivo)}${l.dano?` — −${l.dano}%`:''}${l.fatal?' (fatal)':''}</li>`).join('')}</ul>`:'Sin daño al paciente. 👏'}
+      ${perr.length?`<b style="color:var(--text)">Errores</b><ul>${perr.map(e=>`<li>[${CAT_LABEL[e.cat]}${e.suboptima?' · subóptima':''}] ${esc(e.texto||e.elegida||'')}</li>`).join('')}</ul>`:''}
+    </div>
+    </details>`;
+  }).join('');
+  $('resultsScreen').classList.add('show'); $('resultsScreen').scrollTop=0;
+  renderHome();
+}
+$('btnResHome').addEventListener('click',()=>$('resultsScreen').classList.remove('show'));
+$('btnResRetry').addEventListener('click',()=>{ $('resultsScreen').classList.remove('show'); startGuardia(); });
+
+document.querySelectorAll('[data-exit]').forEach(b=>b.addEventListener('click',()=>{
+  if(!confirm('¿Abandonar la guardia? No se guardará el resultado.')) return;
+  stopTimer(); G=null;
+  $('triageScreen').classList.remove('show'); $('manejoScreen').classList.remove('show');
+}));
+
+// ── INIT ──
+refreshTemario();
+renderHome();
+loadAllFromFirebase();
+window.addEventListener('storage',e=>{ if(e.key===FOLDERS_KEY){ refreshTemario(); renderHome(); } });
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW registration failed:',e)); });
+}
+</script>
+</body>
+</html>
